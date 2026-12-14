@@ -17,13 +17,18 @@
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "autoprefixer": "^10.6.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
-    "tailwindcss": "^4",
+    "lightningcss-win32-x64-msvc": "^1.33.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^3.4.0",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "lightningcss@1.33.0": true
   }
 }

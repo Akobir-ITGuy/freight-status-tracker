@@ -152,9 +152,8 @@ export default function SalesPage() {
     shipment_confirmed: 'Shipment Confirmed',
     arrived_at_wh: 'Arrived at W/H',
     departed_from_wh: 'Departed from W/H',
-    under_customs: 'Under Customs Formalities',
     arrived_cn_kz: 'Arrived at CN/KZ Border',
-    arrived_kz_uz: 'Arrived at KZ/UZ Border',
+    arrived_kz_uz: 'Heading KZ/UZ Border',
     heading_to_tas: 'Heading to TAS',
   }
 
@@ -162,7 +161,6 @@ export default function SalesPage() {
     'shipment_confirmed',
     'arrived_at_wh',
     'departed_from_wh',
-    'under_customs',
     'arrived_cn_kz',
     'arrived_kz_uz',
     'heading_to_tas'
@@ -176,7 +174,6 @@ export default function SalesPage() {
     if (stageFilter) {
       const stageStatuses: any = {
         'ltl': ['shipment_confirmed', 'arrived_at_wh'],
-        'enroute_kz': ['departed_from_wh'],
         'customs': ['arrived_cn_kz', 'under_customs'],
         'enroute_uz': ['arrived_kz_uz', 'heading_to_tas'],
       }
@@ -369,10 +366,9 @@ export default function SalesPage() {
                 {/* Stage counts */}
                 <div className="grid grid-cols-4 gap-3">
                   {[
-                    { key: 'ltl', label: 'LTL Consoling', statuses: ['shipment_confirmed', 'arrived_at_wh'], color: 'text-yellow-500', bg: darkMode ? 'bg-yellow-900/30' : 'bg-yellow-50', border: 'border-yellow-400' },
-                    { key: 'enroute_kz', label: 'En Route to KZ', statuses: ['departed_from_wh'], color: 'text-orange-500', bg: darkMode ? 'bg-orange-900/30' : 'bg-orange-50', border: 'border-orange-400' },
-                    { key: 'customs', label: 'Customs Clearance', statuses: ['arrived_cn_kz', 'under_customs'], color: 'text-red-500', bg: darkMode ? 'bg-red-900/30' : 'bg-red-50', border: 'border-red-400' },
-                    { key: 'enroute_uz', label: 'En Route to UZ', statuses: ['arrived_kz_uz', 'heading_to_tas'], color: 'text-green-500', bg: darkMode ? 'bg-green-900/30' : 'bg-green-50', border: 'border-green-400' },
+                    { key: 'ltl', label: 'Arrived at Warehouse', statuses: ['shipment_confirmed', 'arrived_at_wh'], color: 'text-yellow-500', bg: darkMode ? 'bg-yellow-900/30' : 'bg-yellow-50', border: 'border-yellow-400' },
+                    { key: 'customs', label: 'CN-KZ Border', statuses: ['arrived_cn_kz', 'under_customs'], color: 'text-red-500', bg: darkMode ? 'bg-red-900/30' : 'bg-red-50', border: 'border-red-400' },
+                    { key: 'enroute_uz', label: 'Heading KZ/UZ Border', statuses: ['arrived_kz_uz', 'heading_to_tas'], color: 'text-green-500', bg: darkMode ? 'bg-green-900/30' : 'bg-green-50', border: 'border-green-400' },
                   ].map((stage) => {
                     const count = activeShipments.filter(s => stage.statuses.includes(s.status)).length
                     const isActive = stageFilter === stage.key
