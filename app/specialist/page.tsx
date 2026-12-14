@@ -49,6 +49,7 @@ export default function SpecialistPage() {
       .from('shipments')
       .select('*')
       .eq('assigned_specialist', uid)
+      .eq('sheet_cancelled', false)
       .in('status', opsStatuses)
       .order('created_at', { ascending: false })
     setShipments(data || [])
@@ -117,7 +118,7 @@ export default function SpecialistPage() {
                 </td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.flight_number || '—'}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.pcs || '—'}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg</td>
+                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg{s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (<span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>)}</td>
                 <td className="px-6 py-4">
                   {showDropdown ? (
                     <select
@@ -138,7 +139,12 @@ export default function SpecialistPage() {
                   )}
                 </td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {s.notes ? s.notes.substring(0, 30) + (s.notes.length > 30 ? '...' : '') : '—'}
+                  {s.ops_note && (
+                    <span className="block text-xs text-blue-500 font-normal" title={s.ops_note}>
+                      Task: {s.ops_note.substring(0, 30) + (s.ops_note.length > 30 ? '...' : '')}
+                    </span>
+                  )}
+                  {s.notes ? s.notes.substring(0, 30) + (s.notes.length > 30 ? '...' : '') : (s.ops_note ? '' : '—')}
                 </td>
               </tr>
             ))

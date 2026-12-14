@@ -3,6 +3,9 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
+// Weight used for cost distribution: the actual weight entered by Ops, otherwise the booked weight
+const effWeight = (s: any) => (Number(s.ops_weight_kg) > 0 ? Number(s.ops_weight_kg) : Number(s.weight_kg) || 0)
+
 interface TrucksSectionProps {
   darkMode: boolean
   currentUser: any
@@ -133,17 +136,17 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
 
   const distributeExpenses = async (truckId: string) => {
     const { data: truckShipmentsList } = await supabase
-      .from('shipments').select('id, weight_kg').eq('truck_id', truckId)
+      .from('shipments').select('id, weight_kg, ops_weight_kg').eq('truck_id', truckId)
     const { data: expenses } = await supabase
       .from('truck_expenses').select('amount').eq('truck_id', truckId)
 
     if (!truckShipmentsList || !expenses) return
 
     const totalExpense = expenses.reduce((sum, e) => sum + e.amount, 0)
-    const totalWeight = truckShipmentsList.reduce((sum, s) => sum + s.weight_kg, 0)
+    const totalWeight = truckShipmentsList.reduce((sum, s) => sum + effWeight(s), 0)
 
     for (const shipment of truckShipmentsList) {
-      const share = (shipment.weight_kg / totalWeight) * totalExpense
+      const share = (effWeight(shipment) / totalWeight) * totalExpense
       await supabase.from('expenses').insert({
         shipment_id: shipment.id,
         category: 'Truck Expenses',
@@ -216,7 +219,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
           {(activeTab === 'active' ? activeTrucks : archivedTrucks).map((truck) => {
             const totalExpense = truck.truck_expenses?.reduce((sum: number, e: any) => sum + e.amount, 0) || 0
             const assignedShipments = truckShipments[truck.id] || []
-            const totalWeight = assignedShipments.reduce((sum, s) => sum + s.weight_kg, 0)
+            const totalWeight = assignedShipments.reduce((sum, s) => sum + effWeight(s), 0)
 
             return (
               <div key={truck.id} className={`rounded-xl shadow-sm p-6 ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
@@ -283,7 +286,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                               {s.tracking_number}
                             </span>
                             <span className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                              {s.client_name} — {s.weight_kg} kg
+                              {s.client_name} — {effWeight(s)} kg
                             </span>
                           </div>
                           {isManager && (
@@ -356,7 +359,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                             >
                               <span className="font-medium">{s.tracking_number}</span>
                               <span className={`ml-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                {s.client_name} — {s.weight_kg} kg
+                                {s.client_name} — {effWeight(s)} kg
                               </span>
                             </button>
                           ))}

@@ -59,10 +59,12 @@ export default function SalesPage() {
 
   const fetchShipments = async () => {
     const { data: { user } } = await supabase.auth.getUser()
+    const email = (user?.email || '').toLowerCase()
     const { data } = await supabase
       .from('shipments')
       .select('*')
-      .eq('created_by', user?.id)
+      .or(`created_by.eq.${user?.id},sales_rep_email.eq."${email}"`)
+      .eq('sheet_cancelled', false)
       .order('created_at', { ascending: false })
     setShipments(data || [])
     setLoading(false)
@@ -215,7 +217,7 @@ export default function SalesPage() {
                 </td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.flight_number || '—'}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.pcs || '—'}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg</td>
+                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg{s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (<span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>)}</td>
                 <td className="px-6 py-4">
                   {activeSection === 'active' ? (
                     <select

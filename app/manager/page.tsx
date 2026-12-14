@@ -46,6 +46,7 @@ export default function ManagerPage() {
     const { data: shipmentsData } = await supabase
       .from('shipments')
       .select('*, expenses(*)')
+      .eq('sheet_cancelled', false)
       .order('created_at', { ascending: false })
 
     const { data: specialistsData } = await supabase
@@ -151,7 +152,7 @@ export default function ManagerPage() {
                 </td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.flight_number || '—'}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.pcs || '—'}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg</td>
+                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg{s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (<span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>)}</td>
                 <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                   {showStatusDropdown ? (
                     <select
@@ -202,15 +203,24 @@ export default function ManagerPage() {
                   )}
                 </td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`} onClick={(e) => e.stopPropagation()}>
-                  {s.notes ? s.notes.substring(0, 30) + (s.notes.length > 30 ? '...' : '') : '—'}
+                  {s.ops_note && (
+                    <span className="block text-xs text-blue-500 font-normal" title={s.ops_note}>
+                      Task: {s.ops_note.substring(0, 30) + (s.ops_note.length > 30 ? '...' : '')}
+                    </span>
+                  )}
+                  {s.notes ? s.notes.substring(0, 30) + (s.notes.length > 30 ? '...' : '') : (s.ops_note ? '' : '—')}
                 </td>
                 <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    onClick={() => deleteShipment(s.id)}
-                    className="text-red-500 hover:text-red-600 text-sm font-medium"
-                  >
-                    🗑️
-                  </button>
+                  {s.sheet_no ? (
+                    <span className="text-xs text-gray-400" title="Synced from Google Sheets: remove the Ops tick in the sheet instead">📋</span>
+                  ) : (
+                    <button
+                      onClick={() => deleteShipment(s.id)}
+                      className="text-red-500 hover:text-red-600 text-sm font-medium"
+                    >
+                      🗑️
+                    </button>
+                  )}
                 </td>
               </tr>
             ))

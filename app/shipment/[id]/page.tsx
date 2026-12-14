@@ -117,6 +117,7 @@ export default function ShipmentPage() {
       { key: 'destination', label: 'Destination' },
       { key: 'cargo_type', label: 'Cargo Type' },
       { key: 'weight_kg', label: 'Weight' },
+      { key: 'ops_weight_kg', label: 'Actual weight (Ops)' },
       { key: 'volume_m3', label: 'Volume' },
       { key: 'estimated_departure', label: 'Est. Departure' },
       { key: 'estimated_arrival', label: 'Est. Arrival' },
@@ -131,19 +132,30 @@ export default function ShipmentPage() {
       }
     }
 
+    // Rows synced from Google Sheets: the sheet owns client/route/cargo/weight/departure,
+    // so only the fields that belong to the app are saved.
+    const changes = shipment.sheet_no
+      ? {
+          ops_weight_kg: form.ops_weight_kg === '' || form.ops_weight_kg == null ? null : parseFloat(form.ops_weight_kg),
+          volume_m3: parseFloat(form.volume_m3) || 0,
+          estimated_arrival: form.estimated_arrival || null,
+          notes: form.notes
+        }
+      : {
+          client_name: form.client_name,
+          origin: form.origin,
+          destination: form.destination,
+          cargo_type: form.cargo_type,
+          weight_kg: parseFloat(form.weight_kg),
+          volume_m3: parseFloat(form.volume_m3),
+          estimated_departure: form.estimated_departure,
+          estimated_arrival: form.estimated_arrival,
+          notes: form.notes
+        }
+
     await supabase
       .from('shipments')
-      .update({
-        client_name: form.client_name,
-        origin: form.origin,
-        destination: form.destination,
-        cargo_type: form.cargo_type,
-        weight_kg: parseFloat(form.weight_kg),
-        volume_m3: parseFloat(form.volume_m3),
-        estimated_departure: form.estimated_departure,
-        estimated_arrival: form.estimated_arrival,
-        notes: form.notes
-      })
+      .update(changes)
       .eq('id', id)
 
     setEditing(false)
@@ -248,10 +260,11 @@ export default function ShipmentPage() {
                 { label: 'Volume (m³)', key: 'volume_m3', type: 'number' },
                 { label: 'Est. Departure', key: 'estimated_departure', type: 'date' },
                 { label: 'Est. Arrival', key: 'estimated_arrival', type: 'date' },
+                ...(shipment.sheet_no ? [{ label: 'Actual weight, Ops (kg)', key: 'ops_weight_kg', type: 'number' }] : []),
               ].map(({ label, key, type }) => (
                 <div key={key}>
                   <p className="text-sm text-gray-500">{label}</p>
-                  {editing ? (
+                  {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'estimated_departure'].includes(key)) ? (
                     <input
                       type={type || 'text'}
                       value={form[key] || ''}
@@ -259,7 +272,7 @@ export default function ShipmentPage() {
                       className="w-full border border-gray-300 rounded-lg px-2 py-1 text-gray-900 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ) : (
-                    <p className="font-medium text-gray-900">{shipment[key]}</p>
+                    <p className="font-medium text-gray-900">{shipment[key] ?? '—'}</p>
                   )}
                 </div>
               ))}
@@ -267,6 +280,26 @@ export default function ShipmentPage() {
                 <p className="text-sm text-gray-500">Team</p>
                 <p className="font-medium text-gray-900">{shipment.team || '—'}</p>
               </div>
+              {shipment.sheet_no && (
+                <div className="col-span-2 text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                  📋 Synced from Google Sheets (job #{shipment.sheet_no}
+                  {shipment.flight_number ? `, ${shipment.carrier ? shipment.carrier + ' ' : ''}${shipment.flight_number}` : ''}
+                  {shipment.sales_rep_name ? `, sales: ${shipment.sales_rep_name}` : ''}).
+                  Client, route, cargo, weight and departure are edited in the sheet.
+                  {shipment.ops_weight_kg != null && Number(shipment.ops_weight_kg) !== Number(shipment.weight_kg) && (
+                    <span className="block mt-1 text-orange-600 font-medium">
+                      Weight differs: sheet {shipment.weight_kg} kg, actual {shipment.ops_weight_kg} kg
+                      ({(Number(shipment.ops_weight_kg) - Number(shipment.weight_kg)).toFixed(1)} kg)
+                    </span>
+                  )}
+                </div>
+              )}
+              {shipment.ops_note && (
+                <div className="col-span-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+                  <p className="text-xs font-semibold text-blue-700">Task for Ops</p>
+                  <p className="text-sm text-blue-900 whitespace-pre-wrap">{shipment.ops_note}</p>
+                </div>
+              )}
             </div>
             <div className="mt-4 pt-4 border-t">
               <p className="text-sm text-gray-500">Notes</p>
