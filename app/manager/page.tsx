@@ -86,6 +86,11 @@ export default function ManagerPage() {
   }
 
   const statusLabels: any = {
+    shipment_confirmed: 'Shipment Confirmed',
+    arrived_at_wh: 'Arrived at W/H',
+    departed_from_wh: 'Departed from W/H',
+    arrived_cn_kz: 'Arrived at CN/KZ Border',
+    arrived_kz_uz: 'Heading KZ/UZ Border',
     heading_to_tas: 'Heading to TAS',
     at_airport: 'At Airport',
     departed: 'Departed',
@@ -95,6 +100,11 @@ export default function ManagerPage() {
   }
 
   const statusColors: any = {
+    shipment_confirmed: 'bg-yellow-100 text-yellow-800',
+    arrived_at_wh: 'bg-yellow-100 text-yellow-800',
+    departed_from_wh: 'bg-yellow-100 text-yellow-800',
+    arrived_cn_kz: 'bg-red-100 text-red-800',
+    arrived_kz_uz: 'bg-orange-100 text-orange-800',
     heading_to_tas: 'bg-green-100 text-green-800',
     at_airport: 'bg-indigo-100 text-indigo-800',
     departed: 'bg-cyan-100 text-cyan-800',
@@ -105,7 +115,8 @@ export default function ManagerPage() {
 
   const [search, setSearch] = useState('')
   const opsStatuses = ['heading_to_tas', 'at_airport', 'departed', 'arrived_destination', 'completed', 'postponed']
-  const activeShipments = shipments.filter(s => opsStatuses.includes(s.status) && s.status !== 'completed')
+  // A shipment is visible to Ops once it is ops-status OR synced from the sheet (Ops tick = visible)
+  const activeShipments = shipments.filter(s => (opsStatuses.includes(s.status) || s.sheet_no) && s.status !== 'completed')
   const completedShipments = shipments.filter(s => s.status === 'completed')
 
   const filterShipments = (data: any[]) => {
@@ -160,9 +171,11 @@ export default function ManagerPage() {
                       onChange={(e) => updateStatus(s.id, e.target.value)}
                       className={`text-sm border rounded-lg px-2 py-1 ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
                     >
-                      {Object.entries(statusLabels).map(([value, label]) => (
-                        <option key={value} value={value}>{label as string}</option>
-                      ))}
+                      {Object.entries(statusLabels)
+                        .filter(([value]) => opsStatuses.includes(value) || value === s.status)
+                        .map(([value, label]) => (
+                          <option key={value} value={value}>{label as string}</option>
+                        ))}
                     </select>
                   ) : (
                     <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[s.status]}`}>
