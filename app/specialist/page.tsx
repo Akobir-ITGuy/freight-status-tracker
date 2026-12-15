@@ -26,6 +26,14 @@ export default function SpecialistPage() {
     getUser()
   }, [])
 
+  // Auto-refresh: every 20 s while the tab is visible, and right when it is opened again
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') { if (userId) fetchShipments(userId) } }
+    const timer = setInterval(refresh, 20000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', refresh) }
+  }, [userId])
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     window.location.href = '/'
