@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import PushToggle from '@/app/components/PushToggle'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TrucksSection from '../components/TrucksSection'
@@ -72,6 +73,17 @@ export default function ManagerPage() {
       .from('shipments')
       .update({ assigned_specialist: specialistId })
       .eq('id', shipmentId)
+    if (specialistId) {
+      // push to the specialist who just got the task (does not block the UI)
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (!session) return
+        fetch('/api/push/assigned', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ shipment_id: shipmentId }),
+        }).catch(() => {})
+      })
+    }
     fetchData()
   }
 
@@ -360,6 +372,7 @@ export default function ManagerPage() {
               👤 {currentUser.full_name}
             </span>
           )}
+          <PushToggle darkMode={darkMode} />
           <button
             onClick={() => {
               const newMode = !darkMode

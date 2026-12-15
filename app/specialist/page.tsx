@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import PushToggle from '@/app/components/PushToggle'
 import { supabase } from '@/lib/supabase'
 import TrucksSection from '../components/TrucksSection'
 import { useRouter } from 'next/navigation'
@@ -270,6 +271,7 @@ export default function SpecialistPage() {
               👤 {currentUser.full_name}
             </span>
           )}
+          <PushToggle darkMode={darkMode} />
           <button
             onClick={() => {
               const newMode = !darkMode
