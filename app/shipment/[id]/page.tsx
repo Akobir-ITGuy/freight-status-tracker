@@ -218,24 +218,24 @@ export default function ShipmentPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b px-8 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="bg-white border-b px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 flex-wrap min-w-0">
           <button
             onClick={() => router.back()}
             className="text-gray-500 hover:text-gray-700 font-medium"
           >
             Back
           </button>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 break-all">
             AWB: {shipment.tracking_number}
           </h1>
-          <span className="text-sm px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
+          <span className="text-xs sm:text-sm px-2 sm:px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
             {statusLabels[shipment.status]}
           </span>
         </div>
         <button
           onClick={() => editing ? handleSave() : setEditing(true)}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+          className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             editing
               ? 'bg-green-600 hover:bg-green-700 text-white'
               : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
@@ -245,12 +245,12 @@ export default function ShipmentPage() {
         </button>
       </div>
 
-      <div className="p-8 grid grid-cols-2 gap-6">
+      <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <div className="flex flex-col gap-6">
           {/* Shipment Details */}
-          <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Shipment Details</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
                 { label: 'Client', key: 'client_name' },
                 { label: 'Origin', key: 'origin' },
@@ -325,7 +325,7 @@ export default function ShipmentPage() {
           </div>
 
           {/* Expenses */}
-          <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold text-gray-900">
                 Expenses
@@ -345,7 +345,7 @@ export default function ShipmentPage() {
 
             {showExpenseForm && (
               <div className="bg-orange-50 rounded-lg p-4 mb-4">
-                <div className="grid grid-cols-2 gap-3 mb-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                   <div>
                     <label className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
                     <select
@@ -424,7 +424,7 @@ export default function ShipmentPage() {
           </div>
 
           {/* Activity Log */}
-          <div className="bg-white rounded-xl shadow-sm p-6">
+          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Activity Log</h2>
             {logs.length === 0 ? (
               <div className="text-center py-6 text-gray-400">
@@ -462,7 +462,7 @@ export default function ShipmentPage() {
         </div>
 
         {/* Documents */}
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-gray-900">Documents and Photos</h2>
             <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">

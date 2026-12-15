@@ -137,117 +137,203 @@ export default function ManagerPage() {
     { id: 'feedback', label: 'Feedback', icon: '💬' },
   ]
 
+  const fmtDate = (d?: string) =>
+    d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+  const txtColor = darkMode ? 'text-white' : 'text-gray-900'
+  const selectColor = darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'bg-white border-gray-200 text-gray-700'
+
+  const weightCell = (s: any) => (
+    <>
+      {s.weight_kg} kg
+      {s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (
+        <span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>
+      )}
+    </>
+  )
+
+  const statusControl = (s: any, editable: boolean, big = false) =>
+    editable ? (
+      <select
+        value={s.status}
+        onChange={(e) => updateStatus(s.id, e.target.value)}
+        className={`border rounded-lg px-2 ${big ? 'text-base py-2' : 'text-sm py-1'} ${selectColor}`}
+      >
+        {Object.entries(statusLabels)
+          .filter(([value]) => opsStatuses.includes(value) || value === s.status)
+          .map(([value, label]) => (
+            <option key={value} value={value}>{label as string}</option>
+          ))}
+      </select>
+    ) : (
+      <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[s.status]}`}>
+        {statusLabels[s.status]}
+      </span>
+    )
+
+  const fwbBadge = (s: any) => (
+    <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+      s.fwb_status === 'sent' ? 'bg-green-100 text-green-800' :
+      s.fwb_status === 'not_sent' ? 'bg-red-100 text-red-800' :
+      'bg-gray-100 text-gray-600'
+    }`}>
+      {s.fwb_status === 'sent' ? 'Sent' : s.fwb_status === 'not_sent' ? 'Not Sent' : 'N/A'}
+    </span>
+  )
+
+  const expensesText = (s: any) =>
+    s.expenses?.length > 0
+      ? s.expenses.reduce((sum: number, e: any) => sum + e.amount, 0).toLocaleString() + ' UZS'
+      : '—'
+
+  const handlerControl = (s: any, editable: boolean, big = false) =>
+    editable ? (
+      <select
+        value={s.assigned_specialist || ''}
+        onChange={(e) => assignSpecialist(s.id, e.target.value)}
+        className={`border rounded-lg px-2 ${big ? 'text-base py-2 w-full' : 'text-sm py-1'} ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'border-gray-200 text-gray-700'}`}
+      >
+        <option value="">Not assigned</option>
+        {specialists.map((sp) => (
+          <option key={sp.id} value={sp.id}>{sp.full_name}</option>
+        ))}
+      </select>
+    ) : (
+      <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+        {specialists.find(sp => sp.id === s.assigned_specialist)?.full_name || '—'}
+      </span>
+    )
+
+  const clip = (t: string, n: number) => (n > 0 && t.length > n ? t.substring(0, n) + '...' : t)
+  const notesCell = (s: any, max: number) => (
+    <>
+      {s.ops_note && (
+        <span className="block text-xs text-blue-500 font-normal" title={s.ops_note}>
+          Task: {clip(s.ops_note, max)}
+        </span>
+      )}
+      {s.notes ? clip(s.notes, max) : (s.ops_note ? '' : '—')}
+    </>
+  )
+
+  const deleteControl = (s: any) =>
+    s.sheet_no ? (
+      <span className="text-xs text-gray-400" title="Synced from Google Sheets: remove the Ops tick in the sheet instead">📋</span>
+    ) : (
+      <button
+        onClick={() => deleteShipment(s.id)}
+        className="text-red-500 hover:text-red-600 text-sm font-medium"
+      >
+        🗑️
+      </button>
+    )
+
+  const field = (label: string, value: any) => (
+    <div>
+      <p className="text-xs text-gray-400">{label}</p>
+      <p className={`text-sm font-medium ${txtColor}`}>{value}</p>
+    </div>
+  )
+
   const renderTable = (data: any[], showStatusDropdown: boolean) => (
-    <div className={`rounded-xl shadow-sm overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
-      <div className="overflow-x-auto">
-      <table className="w-full min-w-max">
-        <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
-          <tr>
-            {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Expenses', 'Handler', 'Notes', ''].map(h => (
-              <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className={`divide-y ${darkMode ? 'divide-gray-600' : 'divide-gray-100'}`}>
-          {loading ? (
-            <tr><td colSpan={12} className="text-center py-10 text-gray-400">Loading...</td></tr>
-          ) : data.length === 0 ? (
-            <tr><td colSpan={12} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
-          ) : (
-            data.map((s) => (
-              <tr key={s.id} onClick={() => router.push(`/shipment/${s.id}`)} className={`cursor-pointer ${darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}`}>
-                <td className={`px-6 py-4 font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.tracking_number}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.destination}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                  {s.estimated_departure ? new Date(s.estimated_departure).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
-                </td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.flight_number || '—'}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.pcs || '—'}</td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg{s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (<span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>)}</td>
-                <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  {showStatusDropdown ? (
-                    <select
-                      value={s.status}
-                      onChange={(e) => updateStatus(s.id, e.target.value)}
-                      className={`text-sm border rounded-lg px-2 py-1 ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
-                    >
-                      {Object.entries(statusLabels)
-                        .filter(([value]) => opsStatuses.includes(value) || value === s.status)
-                        .map(([value, label]) => (
-                          <option key={value} value={value}>{label as string}</option>
-                        ))}
-                    </select>
-                  ) : (
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[s.status]}`}>
-                      {statusLabels[s.status]}
-                    </span>
-                  )}
-                </td>
-                <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                    s.fwb_status === 'sent' ? 'bg-green-100 text-green-800' :
-                    s.fwb_status === 'not_sent' ? 'bg-red-100 text-red-800' :
-                    'bg-gray-100 text-gray-600'
-                  }`}>
-                    {s.fwb_status === 'sent' ? 'Sent' : s.fwb_status === 'not_sent' ? 'Not Sent' : 'N/A'}
-                  </span>
-                </td>
-                <td className="px-6 py-4 text-sm font-medium text-orange-600" onClick={(e) => e.stopPropagation()}>
-                  {s.expenses?.length > 0
-                    ? s.expenses.reduce((sum: number, e: any) => sum + e.amount, 0).toLocaleString() + ' UZS'
-                    : '—'}
-                </td>
-                <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  {showStatusDropdown ? (
-                    <select
-                      value={s.assigned_specialist || ''}
-                      onChange={(e) => assignSpecialist(s.id, e.target.value)}
-                      className={`text-sm border rounded-lg px-2 py-1 ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'border-gray-200 text-gray-700'}`}
-                    >
-                      <option value="">Not assigned</option>
-                      {specialists.map((sp) => (
-                        <option key={sp.id} value={sp.id}>{sp.full_name}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {specialists.find(sp => sp.id === s.assigned_specialist)?.full_name || '—'}
-                    </span>
-                  )}
-                </td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`} onClick={(e) => e.stopPropagation()}>
-                  {s.ops_note && (
-                    <span className="block text-xs text-blue-500 font-normal" title={s.ops_note}>
-                      Task: {s.ops_note.substring(0, 30) + (s.ops_note.length > 30 ? '...' : '')}
-                    </span>
-                  )}
-                  {s.notes ? s.notes.substring(0, 30) + (s.notes.length > 30 ? '...' : '') : (s.ops_note ? '' : '—')}
-                </td>
-                <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
-                  {s.sheet_no ? (
-                    <span className="text-xs text-gray-400" title="Synced from Google Sheets: remove the Ops tick in the sheet instead">📋</span>
-                  ) : (
-                    <button
-                      onClick={() => deleteShipment(s.id)}
-                      className="text-red-500 hover:text-red-600 text-sm font-medium"
-                    >
-                      🗑️
-                    </button>
-                  )}
-                </td>
+    <>
+      {/* Phone: cards */}
+      <div className="md:hidden flex flex-col gap-3">
+        {loading ? (
+          <p className="text-center py-10 text-gray-400">Loading...</p>
+        ) : data.length === 0 ? (
+          <p className="text-center py-10 text-gray-400">No AWBs yet</p>
+        ) : (
+          data.map((s) => (
+            <div
+              key={s.id}
+              onClick={() => router.push(`/shipment/${s.id}`)}
+              className={`rounded-xl shadow-sm p-4 cursor-pointer ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className={`font-bold break-all ${txtColor}`}>{s.tracking_number}</p>
+                  {s.client_name && <p className="text-sm text-gray-400 truncate">{s.client_name}</p>}
+                </div>
+                <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{deleteControl(s)}</div>
+              </div>
+              <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                {statusControl(s, showStatusDropdown, true)}
+              </div>
+              <div className="grid grid-cols-3 gap-x-3 gap-y-3 mt-3">
+                {field('Dest', s.destination)}
+                {field('STD', fmtDate(s.estimated_departure))}
+                {field('Flight', s.flight_number || '—')}
+                {field('Pcs', s.pcs || '—')}
+                {field('GW', weightCell(s))}
+                <div>
+                  <p className="text-xs text-gray-400">FWB</p>
+                  <div className="mt-0.5">{fwbBadge(s)}</div>
+                </div>
+              </div>
+              <div className="mt-3">
+                <p className="text-xs text-gray-400">Expenses</p>
+                <p className="text-sm font-medium text-orange-600">{expensesText(s)}</p>
+              </div>
+              <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                <p className="text-xs text-gray-400 mb-1">Handler</p>
+                {handlerControl(s, showStatusDropdown, true)}
+              </div>
+              {(s.notes || s.ops_note) && (
+                <div className={`mt-3 text-sm ${txtColor}`}>
+                  <p className="text-xs text-gray-400">Notes</p>
+                  {notesCell(s, 120)}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop: table */}
+      <div className={`hidden md:block rounded-xl shadow-sm overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-max">
+            <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
+              <tr>
+                {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Expenses', 'Handler', 'Notes', ''].map(h => (
+                  <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
+                ))}
               </tr>
-            ))
-          )}
-        </tbody>
-                </table>
-          </div>
+            </thead>
+            <tbody className={`divide-y ${darkMode ? 'divide-gray-600' : 'divide-gray-100'}`}>
+              {loading ? (
+                <tr><td colSpan={12} className="text-center py-10 text-gray-400">Loading...</td></tr>
+              ) : data.length === 0 ? (
+                <tr><td colSpan={12} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
+              ) : (
+                data.map((s) => (
+                  <tr key={s.id} onClick={() => router.push(`/shipment/${s.id}`)} className={`cursor-pointer ${darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}`}>
+                    <td className={`px-6 py-4 font-medium ${txtColor}`}>{s.tracking_number}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.destination}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{fmtDate(s.estimated_departure)}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.flight_number || '—'}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.pcs || '—'}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{weightCell(s)}</td>
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{statusControl(s, showStatusDropdown)}</td>
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{fwbBadge(s)}</td>
+                    <td className="px-6 py-4 text-sm font-medium text-orange-600" onClick={(e) => e.stopPropagation()}>{expensesText(s)}</td>
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{handlerControl(s, showStatusDropdown)}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`} onClick={(e) => e.stopPropagation()}>{notesCell(s, 30)}</td>
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{deleteControl(s)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
+      </div>
+    </>
   )
 
   return (
     <div className={`min-h-screen ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
-      <div className={`border-b px-8 py-4 flex items-center justify-between ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
-        <div className="flex items-center gap-4">
+      <div className={`border-b px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className={`flex flex-col gap-1 p-2 rounded-lg transition-colors ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}
@@ -256,13 +342,13 @@ export default function ManagerPage() {
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
           </button>
-          <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+          <h1 className={`text-base sm:text-2xl font-bold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>
             Freight Status Tracker
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {currentUser && (
-            <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+            <span className={`hidden md:inline text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
               👤 {currentUser.full_name}
             </span>
           )}
@@ -272,13 +358,13 @@ export default function ManagerPage() {
               setDarkMode(newMode)
               localStorage.setItem('darkMode', String(newMode))
             }}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${darkMode ? 'bg-gray-700 text-yellow-400 hover:bg-gray-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-2 sm:px-3 py-2 rounded-lg text-sm font-medium transition-colors ${darkMode ? 'bg-gray-700 text-yellow-400 hover:bg-gray-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             {darkMode ? '☀️ Light' : '🌙 Dark'}
           </button>
           <button
             onClick={handleLogout}
-            className="px-3 py-2 rounded-lg text-sm font-medium bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
+            className="px-2 sm:px-3 py-2 rounded-lg text-sm font-medium bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
           >
             🚪 Logout
           </button>
@@ -287,7 +373,7 @@ export default function ManagerPage() {
 
       <div className="flex">
         {menuOpen && (
-          <div className={`w-64 min-h-screen border-r shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+          <div className={`fixed md:static inset-y-0 left-0 z-40 w-64 min-h-screen border-r shadow-lg md:shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
             <nav className="p-4 flex flex-col gap-1">
               {menuItems.map((item) => (
                 <button
@@ -307,64 +393,17 @@ export default function ManagerPage() {
           </div>
         )}
 
-        <div className="flex-1 p-8">
+        <div className="flex-1 min-w-0 p-3 sm:p-8">
           {activeSection === 'active' && (
             <>
-              {/* Stats */}
-              <div className={`rounded-xl p-5 shadow-sm mb-4 ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
-                <div className="flex justify-between items-center mb-3">
-                  <p className={`text-sm font-medium ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>Current Shipments</p>
-                  <p className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{activeShipments.length}</p>
-                </div>
-
-                {/* Progress Bar */}
-                {activeShipments.length > 0 && (
-                  <div className="w-full h-3 rounded-full overflow-hidden flex mb-4">
-                    {[
-                      { statuses: ['shipment_confirmed', 'arrived_at_wh', 'departed_from_wh'], color: 'bg-yellow-400' },
-                      { statuses: ['under_customs', 'arrived_cn_kz'], color: 'bg-orange-400' },
-                      { statuses: ['arrived_kz_uz', 'heading_to_tas'], color: 'bg-red-400' },
-                      { statuses: ['at_airport', 'departed', 'arrived_destination'], color: 'bg-green-400' },
-                    ].map((segment, i) => {
-                      const count = activeShipments.filter(s => segment.statuses.includes(s.status)).length
-                      const width = activeShipments.length > 0 ? (count / activeShipments.length) * 100 : 0
-                      return width > 0 ? (
-                        <div
-                          key={i}
-                          className={`${segment.color} h-full transition-all`}
-                          style={{ width: `${width}%` }}
-                        />
-                      ) : null
-                    })}
-                  </div>
-                )}
-
-                {/* Stage counts */}
-                <div className="grid grid-cols-4 gap-3">
-                  {[
-                    { label: 'LTL Consoling', statuses: ['shipment_confirmed', 'arrived_at_wh', 'departed_from_wh'], color: 'text-yellow-500', bg: darkMode ? 'bg-yellow-900/30' : 'bg-yellow-50', border: 'border-yellow-400' },
-                    { label: 'En Route to KZ', statuses: ['under_customs', 'arrived_cn_kz'], color: 'text-orange-500', bg: darkMode ? 'bg-orange-900/30' : 'bg-orange-50', border: 'border-orange-400' },
-                    { label: 'Customs Clearance', statuses: ['arrived_kz_uz', 'heading_to_tas'], color: 'text-red-500', bg: darkMode ? 'bg-red-900/30' : 'bg-red-50', border: 'border-red-400' },
-                    { label: 'En Route to UZ', statuses: ['at_airport', 'departed', 'arrived_destination'], color: 'text-green-500', bg: darkMode ? 'bg-green-900/30' : 'bg-green-50', border: 'border-green-400' },
-                  ].map((stage) => {
-                    const count = activeShipments.filter(s => stage.statuses.includes(s.status)).length
-                    return (
-                      <div key={stage.label} className={`rounded-lg p-3 border-l-4 ${stage.bg} ${stage.border}`}>
-                        <p className={`text-xs font-medium ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{stage.label}</p>
-                        <p className={`text-2xl font-bold ${stage.color}`}>{count}</p>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                 <h2 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Active Shipments</h2>
                 <input
                   type="text"
                   placeholder="Search by AWB, client, route..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`border rounded-lg px-4 py-2 text-sm w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
+                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
                 />
               </div>
               {renderTable(filterShipments(activeShipments), true)}
@@ -373,14 +412,14 @@ export default function ManagerPage() {
 
           {activeSection === 'completed' && (
             <>
-              <div className="flex justify-between items-center mb-4">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 mb-4">
                 <h2 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Completed Shipments</h2>
                 <input
                   type="text"
                   placeholder="Search by AWB, client, route..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`border rounded-lg px-4 py-2 text-sm w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
+                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
                 />
               </div>
               {renderTable(filterShipments(completedShipments), false)}

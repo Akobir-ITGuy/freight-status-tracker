@@ -222,7 +222,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
             const totalWeight = assignedShipments.reduce((sum, s) => sum + effWeight(s), 0)
 
             return (
-              <div key={truck.id} className={`rounded-xl shadow-sm p-6 ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
+              <div key={truck.id} className={`rounded-xl shadow-sm p-4 sm:p-6 ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <div className="flex items-center gap-3">

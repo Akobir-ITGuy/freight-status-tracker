@@ -105,7 +105,78 @@ export default function SpecialistPage() {
   ]
 
   const renderTable = (data: any[], showDropdown: boolean) => (
-    <div className={`rounded-xl shadow-sm overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
+    <>
+    {/* Phone: cards */}
+    <div className="md:hidden flex flex-col gap-3">
+      {loading ? (
+        <p className="text-center py-10 text-gray-400">Loading...</p>
+      ) : data.length === 0 ? (
+        <p className="text-center py-10 text-gray-400">No AWBs assigned yet</p>
+      ) : (
+        data.map((s) => (
+          <div
+            key={s.id}
+            onClick={() => router.push(`/shipment/${s.id}`)}
+            className={`rounded-xl shadow-sm p-4 cursor-pointer ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
+          >
+            <p className={`font-bold break-all ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.tracking_number}</p>
+            {s.client_name && <p className="text-sm text-gray-400 truncate">{s.client_name}</p>}
+            <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+              {showDropdown ? (
+                <select
+                  value={s.status}
+                  onChange={(e) => updateStatus(s.id, e.target.value)}
+                  className={`text-base border rounded-lg px-2 py-2 ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'bg-white border-gray-200 text-gray-700'}`}
+                >
+                  {Object.entries(statusLabels)
+                    .filter(([value]) => value !== 'completed' && (OPS_STATUSES.includes(value) || value === s.status))
+                    .map(([value, label]) => (
+                      <option key={value} value={value}>{label as string}</option>
+                    ))}
+                </select>
+              ) : (
+                <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[s.status]}`}>
+                  {statusLabels[s.status]}
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-x-3 gap-y-3 mt-3">
+              {[
+                ['Dest', s.destination],
+                ['STD', s.estimated_departure ? new Date(s.estimated_departure).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'],
+                ['Flight', s.flight_number || '—'],
+                ['Pcs', s.pcs || '—'],
+              ].map(([l, v]) => (
+                <div key={l as string}>
+                  <p className="text-xs text-gray-400">{l}</p>
+                  <p className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{v}</p>
+                </div>
+              ))}
+              <div>
+                <p className="text-xs text-gray-400">GW</p>
+                <p className={`text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                  {s.weight_kg} kg
+                  {s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (
+                    <span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>
+                  )}
+                </p>
+              </div>
+            </div>
+            {(s.notes || s.ops_note) && (
+              <div className={`mt-3 text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                <p className="text-xs text-gray-400">Notes</p>
+                {s.ops_note && <span className="block text-xs text-blue-500">Task: {s.ops_note}</span>}
+                {s.notes}
+              </div>
+            )}
+          </div>
+        ))
+      )}
+    </div>
+
+    {/* Desktop: table */}
+    <div className={`hidden md:block rounded-xl shadow-sm overflow-hidden ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
+      <div className="overflow-x-auto">
       <table className="w-full">
         <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
           <tr>
@@ -162,15 +233,17 @@ export default function SpecialistPage() {
           )}
         </tbody>
       </table>
+      </div>
     </div>
+    </>
   )
 
   return (
     <div className={`min-h-screen ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
 
       {/* Header */}
-      <div className={`border-b px-8 py-4 flex items-center justify-between ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
-        <div className="flex items-center gap-4">
+      <div className={`border-b px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2 ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className={`flex flex-col gap-1 p-2 rounded-lg transition-colors ${darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'}`}
@@ -179,13 +252,13 @@ export default function SpecialistPage() {
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
           </button>
-          <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+          <h1 className={`text-base sm:text-2xl font-bold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>
             Freight Status Tracker
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {currentUser && (
-            <span className={`text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+            <span className={`hidden md:inline text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
               👤 {currentUser.full_name}
             </span>
           )}
@@ -195,13 +268,13 @@ export default function SpecialistPage() {
               setDarkMode(newMode)
               localStorage.setItem('darkMode', String(newMode))
             }}
-            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${darkMode ? 'bg-gray-700 text-yellow-400 hover:bg-gray-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            className={`px-2 sm:px-3 py-2 rounded-lg text-sm font-medium transition-colors ${darkMode ? 'bg-gray-700 text-yellow-400 hover:bg-gray-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
           >
             {darkMode ? '☀️ Light' : '🌙 Dark'}
           </button>
           <button
             onClick={handleLogout}
-            className="px-3 py-2 rounded-lg text-sm font-medium bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
+            className="px-2 sm:px-3 py-2 rounded-lg text-sm font-medium bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
           >
             🚪 Logout
           </button>
@@ -211,7 +284,7 @@ export default function SpecialistPage() {
       <div className="flex">
         {/* Sidebar */}
         {menuOpen && (
-          <div className={`w-64 min-h-screen border-r shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+          <div className={`fixed md:static inset-y-0 left-0 z-40 w-64 min-h-screen border-r shadow-lg md:shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
             <nav className="p-4 flex flex-col gap-1">
               {menuItems.map((item) => (
                 <button
@@ -232,18 +305,18 @@ export default function SpecialistPage() {
         )}
 
         {/* Main Content */}
-        <div className="flex-1 p-8">
+        <div className="flex-1 min-w-0 p-3 sm:p-8">
           {activeSection === 'active' && (
             <>
-              <div className="grid grid-cols-3 gap-4 mb-6">
+              <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4 sm:mb-6">
                 {[
                   { label: 'Total Active', value: activeShipments.length, color: darkMode ? 'text-white' : 'text-gray-900' },
                   { label: 'In Progress', value: activeShipments.filter(s => ['at_airport', 'departed'].includes(s.status)).length, color: 'text-orange-500' },
                   { label: 'Heading to TAS', value: activeShipments.filter(s => s.status === 'heading_to_tas').length, color: 'text-green-500' },
                 ].map((stat) => (
-                  <div key={stat.label} className={`rounded-xl p-5 shadow-sm ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
+                  <div key={stat.label} className={`rounded-xl p-3 sm:p-5 shadow-sm ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>
                     <p className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>{stat.label}</p>
-                    <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                    <p className={`text-2xl sm:text-3xl font-bold ${stat.color}`}>{stat.value}</p>
                   </div>
                 ))}
               </div>
