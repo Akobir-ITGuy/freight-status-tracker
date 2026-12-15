@@ -1,10 +1,13 @@
-import webpush from 'web-push'
+import * as webpushNs from 'web-push'
 import { createClient } from '@supabase/supabase-js'
 
 export const adminClient = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false },
   })
+
+// web-push is a CommonJS package: work with both ESM/CJS interop shapes
+const webpush: typeof webpushNs = (webpushNs as any).default ?? webpushNs
 
 let configured = false
 function configure() {
