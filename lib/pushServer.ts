@@ -33,7 +33,9 @@ export async function sendPushToUsers(userIds: string[], payload: PushPayload) {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify(payload)
+        JSON.stringify(payload),
+        // high urgency + 1 day TTL: wakes a sleeping/backgrounded phone instead of waiting for the app to open
+        { urgency: 'high', TTL: 60 * 60 * 24 }
       )
       sent++
     } catch (err: any) {

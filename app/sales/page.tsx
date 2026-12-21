@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { formatFlight } from '@/lib/flight'
 import BrandMark from '@/app/components/BrandMark'
 import { supabase } from '@/lib/supabase'
 import TrucksSection from '../components/TrucksSection'
@@ -224,7 +225,7 @@ export default function SalesPage() {
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                   {s.estimated_departure ? new Date(s.estimated_departure).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
                 </td>
-                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.flight_number || '—'}</td>
+                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{formatFlight(s)}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.pcs || '—'}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.weight_kg} kg{s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (<span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>)}</td>
                 <td className="px-6 py-4">

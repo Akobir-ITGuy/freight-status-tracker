@@ -1,5 +1,6 @@
 'use client'
 
+import { formatFlight } from '@/lib/flight'
 import { useState, useEffect } from 'react'
 import CopyButton from '@/app/components/CopyButton'
 import ContactPicker from '@/app/components/ContactPicker'
@@ -307,7 +308,7 @@ export default function ShipmentPage() {
               {shipment.sheet_no && (
                 <div className="col-span-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-600 rounded-lg px-3 py-2">
                   📋 Synced from Google Sheets (job #{shipment.sheet_no}
-                  {shipment.flight_number ? `, ${shipment.carrier ? shipment.carrier + ' ' : ''}${shipment.flight_number}` : ''}
+                  {shipment.flight_number ? `, ${formatFlight(shipment)}` : ''}
                   {shipment.sales_rep_name ? `, sales: ${shipment.sales_rep_name}` : ''}).
                   Client, route, cargo, weight and departure are edited in the sheet.
                   {shipment.ops_weight_kg != null && Number(shipment.ops_weight_kg) !== Number(shipment.weight_kg) && (

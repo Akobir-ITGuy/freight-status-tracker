@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { formatFlight } from '@/lib/flight'
 import PushToggle from '@/app/components/PushToggle'
 import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
@@ -289,7 +290,7 @@ export default function ManagerPage() {
                 {field('Sales', s.sales_rep_name || '—')}
                 {field('Dest', s.destination)}
                 {field('STD', fmtDate(s.estimated_departure))}
-                {field('Flight', s.flight_number || '—')}
+                {field('Flight', formatFlight(s))}
                 {field('Pcs', s.pcs || '—')}
                 {field('GW', weightCell(s))}
                 <div>
@@ -345,7 +346,7 @@ export default function ManagerPage() {
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.sales_rep_name || '—'}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.destination}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{fmtDate(s.estimated_departure)}</td>
-                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.flight_number || '—'}</td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{formatFlight(s)}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.pcs || '—'}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{weightCell(s)}</td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{statusControl(s, showStatusDropdown)}</td>
