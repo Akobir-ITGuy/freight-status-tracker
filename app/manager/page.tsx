@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import PushToggle from '@/app/components/PushToggle'
+import ExpensesSection from '@/app/components/ExpensesSection'
 import CopyButton from '@/app/components/CopyButton'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
@@ -155,6 +156,7 @@ export default function ManagerPage() {
     { id: 'active', label: 'Active Shipments', icon: '📦' },
     { id: 'completed', label: 'Completed Shipments', icon: '✅' },
     { id: 'trucks', label: 'Trucks', icon: '🚛' },
+    { id: 'expenses', label: 'Expenses', icon: '💰' },
     { id: 'guide', label: 'User Guide', icon: '📖' },
     { id: 'feedback', label: 'Feedback', icon: '💬' },
   ]
@@ -455,6 +457,10 @@ export default function ManagerPage() {
               </div>
               {renderTable(filterShipments(completedShipments), false)}
             </>
+          )}
+
+          {activeSection === 'expenses' && (
+            <ExpensesSection darkMode={darkMode} currentUser={currentUser} />
           )}
 
           {activeSection === 'trucks' && (
