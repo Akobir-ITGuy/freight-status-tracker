@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import ContactPicker from '@/app/components/ContactPicker'
 import { supabase } from '@/lib/supabase'
 
 // Weight used for cost distribution: the actual weight entered by Ops, otherwise the booked weight
@@ -20,6 +21,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   const [showExpenseForm, setShowExpenseForm] = useState(false)
   const [selectedTruck, setSelectedTruck] = useState<any>(null)
   const [activeTab, setActiveTab] = useState('active')
+  const [categories, setCategories] = useState<string[]>([])
 
   const [truckForm, setTruckForm] = useState({
     truck_number: '',
@@ -37,6 +39,9 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   useEffect(() => {
     fetchTrucks()
     fetchShipments()
+    supabase.from('expense_categories').select('name').order('name').then(({ data }) => {
+      if (data && data.length) setCategories(data.map((c: any) => c.name))
+    })
   }, [])
 
   const fetchTrucks = async () => {
@@ -91,15 +96,20 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
 
   const addExpense = async () => {
     if (!selectedTruck) return
-    const { data: { user } } = await supabase.auth.getUser()
-    await supabase.from('truck_expenses').insert({
+    const amount = parseFloat(String(expenseForm.amount).replace(/\s/g, '').replace(',', '.'))
+    if (!expenseForm.category) { alert('Select a contact from the list'); return }
+    if (!(amount > 0)) { alert('Enter the amount'); return }
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) { alert('Your session has expired. Please log in again.'); window.location.href = '/'; return }
+    const { error } = await supabase.from('truck_expenses').insert({
       truck_id: selectedTruck.id,
       category: expenseForm.category,
-      amount: parseFloat(expenseForm.amount),
+      amount,
       currency: 'UZS',
       description: expenseForm.description,
-      created_by: user?.id
+      created_by: session.user.id
     })
+    if (error) { alert('Expense was NOT saved: ' + error.message); return }
     setExpenseForm({ category: '', amount: '', description: '' })
     fetchTrucks()
   }
@@ -138,23 +148,32 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
     const { data: truckShipmentsList } = await supabase
       .from('shipments').select('id, weight_kg, ops_weight_kg').eq('truck_id', truckId)
     const { data: expenses } = await supabase
-      .from('truck_expenses').select('amount').eq('truck_id', truckId)
+      .from('truck_expenses').select('id, amount, category, description, paid').eq('truck_id', truckId)
 
-    if (!truckShipmentsList || !expenses) return
-
-    const totalExpense = expenses.reduce((sum, e) => sum + e.amount, 0)
+    if (!truckShipmentsList || !truckShipmentsList.length || !expenses) return
     const totalWeight = truckShipmentsList.reduce((sum, s) => sum + effWeight(s), 0)
+    if (!(totalWeight > 0)) return
 
-    for (const shipment of truckShipmentsList) {
-      const share = (effWeight(shipment) / totalWeight) * totalExpense
-      await supabase.from('expenses').insert({
-        shipment_id: shipment.id,
-        category: 'Truck Expenses',
-        amount: Math.round(share),
-        currency: 'UZS',
-        description: 'Auto-distributed from truck expenses',
-        is_shared: true
-      })
+    // do not distribute the same truck expense twice
+    const { data: done } = await supabase.from('expenses').select('truck_expense_id')
+      .in('truck_expense_id', expenses.map((e: any) => e.id))
+    const already = new Set((done || []).map((d: any) => d.truck_expense_id))
+
+    for (const exp of expenses) {
+      if (already.has(exp.id)) continue
+      for (const shipment of truckShipmentsList) {
+        const share = (effWeight(shipment) / totalWeight) * Number(exp.amount)
+        const { error } = await supabase.from('expenses').insert({
+          shipment_id: shipment.id,
+          category: exp.category,
+          amount: Math.round(share),
+          currency: 'UZS',
+          description: exp.description ? `Truck: ${exp.description}` : 'Auto-distributed from truck expenses',
+          is_shared: true,
+          truck_expense_id: exp.id,
+        })
+        if (error) alert('Could not distribute expense: ' + error.message)
+      }
     }
   }
 
@@ -317,6 +336,9 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                           </span>
                           <span className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                             {exp.amount.toLocaleString()} UZS
+                            <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${exp.paid ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                              {exp.paid ? 'Paid' : 'Unpaid'}
+                            </span>
                           </span>
                         </div>
                       ))}
@@ -434,20 +456,12 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
             <p className="text-gray-500 text-sm mb-6">Truck: {selectedTruck.truck_number}</p>
             <div className="flex flex-col gap-4">
               <div>
-                <label className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
-                <select
+                <label className="text-sm font-medium text-gray-700 mb-1 block">Contact *</label>
+                <ContactPicker
                   value={expenseForm.category}
-                  onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select category...</option>
-                  <option value="Loader">Loader</option>
-                  <option value="Driver">Driver</option>
-                  <option value="Customs">Customs</option>
-                  <option value="Overtime">Overtime</option>
-                  <option value="Parking">Parking</option>
-                  <option value="Other">Other</option>
-                </select>
+                  onChange={(v) => setExpenseForm({ ...expenseForm, category: v })}
+                  options={categories}
+                />
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-1 block">Amount (UZS)</label>

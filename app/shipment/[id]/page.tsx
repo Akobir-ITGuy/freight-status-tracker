@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import CopyButton from '@/app/components/CopyButton'
+import ContactPicker from '@/app/components/ContactPicker'
 import { supabase } from '@/lib/supabase'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -17,6 +18,7 @@ export default function ShipmentPage() {
   const [form, setForm] = useState<any>({})
   const [currentUser, setCurrentUser] = useState<any>(null)
   const [expenses, setExpenses] = useState<any[]>([])
+  const [categories, setCategories] = useState<string[]>([])
   const [showExpenseForm, setShowExpenseForm] = useState(false)
   const [expenseForm, setExpenseForm] = useState({
     category: '',
@@ -30,6 +32,7 @@ export default function ShipmentPage() {
     fetchLogs()
     fetchCurrentUser()
     fetchExpenses()
+    fetchCategories()
   }, [id])
 
   const fetchCurrentUser = async () => {
@@ -73,6 +76,11 @@ export default function ShipmentPage() {
     setLogs(data || [])
   }
 
+  const fetchCategories = async () => {
+    const { data } = await supabase.from('expense_categories').select('name').order('name')
+    if (data && data.length) setCategories(data.map((c: any) => c.name))
+  }
+
   const fetchExpenses = async () => {
     const { data } = await supabase
       .from('expenses')
@@ -83,17 +91,22 @@ export default function ShipmentPage() {
   }
 
   const addExpense = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    await supabase.from('expenses').insert({
+    const amount = parseFloat(String(expenseForm.amount).replace(/\s/g, '').replace(',', '.'))
+    if (!expenseForm.category) { alert('Select a contact from the list'); return }
+    if (!(amount > 0)) { alert('Enter the amount'); return }
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) { alert('Your session has expired. Please log in again.'); window.location.href = '/'; return }
+    const { error } = await supabase.from('expenses').insert({
       shipment_id: id,
       category: expenseForm.category,
-      amount: parseFloat(expenseForm.amount),
+      amount,
       currency: 'UZS',
       description: expenseForm.description,
       is_shared: false,
-      created_by: user?.id
+      created_by: session.user.id
     })
-    await addLog('Uploaded', 'Expense', '', `${expenseForm.category} — ${expenseForm.amount} UZS`)
+    if (error) { alert('Expense was NOT saved: ' + error.message); return }
+    await addLog('Uploaded', 'Expense', '', `${expenseForm.category} — ${amount} UZS`)
     setExpenseForm({ category: '', amount: '', description: '' })
     setShowExpenseForm(false)
     fetchExpenses()
@@ -358,20 +371,12 @@ export default function ShipmentPage() {
               <div className="bg-orange-50 rounded-lg p-4 mb-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Category</label>
-                    <select
+                    <label className="text-sm font-medium text-gray-700 mb-1 block">Contact *</label>
+                    <ContactPicker
                       value={expenseForm.category}
-                      onChange={(e) => setExpenseForm({ ...expenseForm, category: e.target.value })}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    >
-                      <option value="">Select...</option>
-                      <option value="Customs">Customs</option>
-                      <option value="Storage">Storage</option>
-                      <option value="Handling">Handling</option>
-                      <option value="Transport">Transport</option>
-                      <option value="Insurance">Insurance</option>
-                      <option value="Other">Other</option>
-                    </select>
+                      onChange={(v) => setExpenseForm({ ...expenseForm, category: v })}
+                      options={categories}
+                    />
                   </div>
                   <div>
                     <label className="text-sm font-medium text-gray-700 mb-1 block">Amount (UZS)</label>
@@ -425,9 +430,14 @@ export default function ShipmentPage() {
                       {exp.description && <p className="text-xs text-gray-500">{exp.description}</p>}
                       {exp.is_shared && <p className="text-xs text-blue-500">Auto-distributed from truck</p>}
                     </div>
-                    <span className="text-sm font-semibold text-orange-600">
-                      {exp.amount.toLocaleString()} UZS
-                    </span>
+                    <div className="text-right">
+                      <span className="text-sm font-semibold text-orange-600">
+                        {exp.amount.toLocaleString()} UZS
+                      </span>
+                      <span className={`block mt-1 text-xs px-2 py-0.5 rounded-full ${exp.paid ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                        {exp.paid ? 'Paid' : 'Unpaid'}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
