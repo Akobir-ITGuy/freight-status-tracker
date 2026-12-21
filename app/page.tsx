@@ -49,9 +49,8 @@ export default function LoginPage() {
         
         <div className="text-center mb-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.svg" alt="CargoJet" className="h-20 w-auto mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-gray-900">CargoJet Ops Tracker</h1>
-          <p className="text-gray-500 mt-2">Войдите в систему</p>
+          <img src="/logo.svg" alt="CargoJet" className="h-20 w-auto mx-auto" />
+
         </div>
 
         <div className="flex flex-col gap-4">
