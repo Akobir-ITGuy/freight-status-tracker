@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import PushToggle from '@/app/components/PushToggle'
+import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
 import CopyButton from '@/app/components/CopyButton'
 import { supabase } from '@/lib/supabase'
@@ -270,13 +271,12 @@ export default function ManagerPage() {
           data.map((s) => (
             <div
               key={s.id}
-              onClick={() => router.push(`/shipment/${s.id}`)}
-              className={`rounded-xl shadow-sm p-4 cursor-pointer ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
+              className={`rounded-xl shadow-sm p-4 ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className={`font-bold break-all ${txtColor}`}>{s.tracking_number}</p>
-                  <div className="mt-1" onClick={(e) => e.stopPropagation()}><CopyButton text={s.tracking_number} /></div>
+                  <div className="mt-1 flex items-center gap-2" onClick={(e) => e.stopPropagation()}><CopyButton text={s.tracking_number} /><DetailsButton id={s.id} /></div>
                   {s.client_name && <p className="text-sm text-gray-400 truncate">{s.client_name}</p>}
                 </div>
                 <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{deleteControl(s)}</div>
@@ -333,11 +333,12 @@ export default function ManagerPage() {
                 <tr><td colSpan={13} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
               ) : (
                 data.map((s) => (
-                  <tr key={s.id} onClick={() => router.push(`/shipment/${s.id}`)} className={`cursor-pointer ${darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}`}>
+                  <tr key={s.id} className={darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}>
                     <td className={`px-6 py-4 font-medium ${txtColor}`}>
                       <div className="flex items-center gap-2">
                         <span>{s.tracking_number}</span>
                         <CopyButton text={s.tracking_number} />
+                        <DetailsButton id={s.id} />
                       </div>
                     </td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.sales_rep_name || '—'}</td>
@@ -406,7 +407,10 @@ export default function ManagerPage() {
 
       <div className="flex">
         {menuOpen && (
-          <div className={`fixed md:static inset-y-0 left-0 z-40 w-64 min-h-screen border-r shadow-lg md:shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+          <div className="fixed inset-0 z-30 bg-black/30 md:bg-transparent" onClick={() => setMenuOpen(false)} />
+        )}
+        {menuOpen && (
+          <div className={`fixed md:relative inset-y-0 left-0 z-40 w-64 min-h-screen border-r shadow-lg md:shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
             <nav className="p-4 flex flex-col gap-1">
               {menuItems.map((item) => (
                 <button

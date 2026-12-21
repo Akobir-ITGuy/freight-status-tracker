@@ -295,12 +295,6 @@ export default function SalesPage() {
             </span>
           )}
           <button
-            onClick={() => setShowForm(true)}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition-colors"
-          >
-            + New AWB
-          </button>
-          <button
             onClick={() => {
               const newMode = !darkMode
               setDarkMode(newMode)
@@ -321,7 +315,10 @@ export default function SalesPage() {
 
       <div className="flex">
         {menuOpen && (
-          <div className={`w-64 min-h-screen border-r shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
+          <div className="fixed inset-0 z-30 bg-black/30 md:bg-transparent" onClick={() => setMenuOpen(false)} />
+        )}
+        {menuOpen && (
+          <div className={`relative z-40 w-64 min-h-screen border-r shadow-sm ${darkMode ? 'bg-gray-900 border-gray-700' : 'bg-white'}`}>
             <nav className="p-4 flex flex-col gap-1">
               {menuItems.map((item) => (
                 <button
