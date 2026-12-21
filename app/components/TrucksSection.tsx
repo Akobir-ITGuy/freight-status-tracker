@@ -149,6 +149,19 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
     fetchShipments()
   }
 
+  const deleteTruckExpense = async (exp: any, unloaded: boolean) => {
+    let text = `Delete the expense "${exp.category}" ${Number(exp.amount).toLocaleString()} UZS?`
+    if (unloaded) text += '\n\nThe truck is already unloaded: the shares of this expense on the AWBs will be deleted too.'
+    if (exp.paid) text += '\n\nIt is already marked as PAID.'
+    if (!confirm(text + '\n\nThis cannot be undone.')) return
+    const r1 = await supabase.from('expenses').delete().eq('truck_expense_id', exp.id)
+    if (r1.error) { alert('Not deleted: ' + r1.error.message); return }
+    const r2 = await supabase.from('truck_expenses').delete().eq('id', exp.id).select('id')
+    if (r2.error) { alert('Not deleted: ' + r2.error.message); return }
+    if (!r2.data?.length) { alert('Not deleted (no permission?)'); return }
+    fetchTrucks()
+  }
+
   const updateTruckStatus = async (truckId: string, status: string) => {
     // when a truck becomes "Unloaded", the database splits its expenses over the AWBs by weight (trigger)
     const { error } = await supabase.from('trucks').update({ status }).eq('id', truckId)
@@ -361,11 +374,20 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                           <span className={darkMode ? 'text-gray-400' : 'text-gray-600'}>
                             {exp.category}{exp.description ? ` — ${exp.description}` : ''}
                           </span>
-                          <span className={`font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                          <span className={`font-medium flex items-center ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                             {exp.amount.toLocaleString()} UZS
                             <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${exp.paid ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
                               {exp.paid ? 'Paid' : 'Unpaid'}
                             </span>
+                            {isManager && (
+                              <button
+                                onClick={() => deleteTruckExpense(exp, truck.status === 'unloaded')}
+                                title="Delete this expense"
+                                className="ml-2 text-red-500 hover:text-red-600"
+                              >
+                                🗑️
+                              </button>
+                            )}
                           </span>
                         </div>
                       ))}
