@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import PushToggle from '@/app/components/PushToggle'
+import CopyButton from '@/app/components/CopyButton'
 import { supabase } from '@/lib/supabase'
 import TrucksSection from '../components/TrucksSection'
 import { useRouter } from 'next/navigation'
@@ -129,6 +130,7 @@ export default function SpecialistPage() {
             className={`rounded-xl shadow-sm p-4 cursor-pointer ${darkMode ? 'bg-gray-700' : 'bg-white'}`}
           >
             <p className={`font-bold break-all ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.tracking_number}</p>
+            <div className="mt-1" onClick={(e) => e.stopPropagation()}><CopyButton text={s.tracking_number} /></div>
             {s.client_name && <p className="text-sm text-gray-400 truncate">{s.client_name}</p>}
             <div className="mt-3" onClick={(e) => e.stopPropagation()}>
               {showDropdown ? (
@@ -151,6 +153,7 @@ export default function SpecialistPage() {
             </div>
             <div className="grid grid-cols-3 gap-x-3 gap-y-3 mt-3">
               {[
+                ['Sales', s.sales_rep_name || '—'],
                 ['Dest', s.destination],
                 ['STD', s.estimated_departure ? new Date(s.estimated_departure).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '—'],
                 ['Flight', s.flight_number || '—'],
@@ -189,20 +192,26 @@ export default function SpecialistPage() {
       <table className="w-full">
         <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
           <tr>
-            {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'Notes'].map(h => (
+            {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'Notes'].map(h => (
               <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody className={`divide-y ${darkMode ? 'divide-gray-600' : 'divide-gray-100'}`}>
           {loading ? (
-            <tr><td colSpan={8} className="text-center py-10 text-gray-400">Loading...</td></tr>
+            <tr><td colSpan={9} className="text-center py-10 text-gray-400">Loading...</td></tr>
           ) : data.length === 0 ? (
-            <tr><td colSpan={8} className="text-center py-10 text-gray-400">No AWBs assigned yet</td></tr>
+            <tr><td colSpan={9} className="text-center py-10 text-gray-400">No AWBs assigned yet</td></tr>
           ) : (
             data.map((s) => (
               <tr key={s.id} onClick={() => router.push(`/shipment/${s.id}`)} className={`cursor-pointer ${darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}`}>
-                <td className={`px-6 py-4 font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.tracking_number}</td>
+                <td className={`px-6 py-4 font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                  <div className="flex items-center gap-2">
+                    <span>{s.tracking_number}</span>
+                    <CopyButton text={s.tracking_number} />
+                  </div>
+                </td>
+                <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.sales_rep_name || '—'}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>{s.destination}</td>
                 <td className={`px-6 py-4 text-sm font-medium ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                   {s.estimated_departure ? new Date(s.estimated_departure).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import PushToggle from '@/app/components/PushToggle'
+import CopyButton from '@/app/components/CopyButton'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TrucksSection from '../components/TrucksSection'
@@ -143,6 +144,7 @@ export default function ManagerPage() {
     if (!search) return data
     return data.filter(s =>
       s.tracking_number?.toLowerCase().includes(search.toLowerCase()) ||
+      s.sales_rep_name?.toLowerCase().includes(search.toLowerCase()) ||
       s.client_name?.toLowerCase().includes(search.toLowerCase()) ||
       s.origin?.toLowerCase().includes(search.toLowerCase()) ||
       s.destination?.toLowerCase().includes(search.toLowerCase())
@@ -272,6 +274,7 @@ export default function ManagerPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className={`font-bold break-all ${txtColor}`}>{s.tracking_number}</p>
+                  <div className="mt-1" onClick={(e) => e.stopPropagation()}><CopyButton text={s.tracking_number} /></div>
                   {s.client_name && <p className="text-sm text-gray-400 truncate">{s.client_name}</p>}
                 </div>
                 <div className="shrink-0" onClick={(e) => e.stopPropagation()}>{deleteControl(s)}</div>
@@ -280,6 +283,7 @@ export default function ManagerPage() {
                 {statusControl(s, showStatusDropdown, true)}
               </div>
               <div className="grid grid-cols-3 gap-x-3 gap-y-3 mt-3">
+                {field('Sales', s.sales_rep_name || '—')}
                 {field('Dest', s.destination)}
                 {field('STD', fmtDate(s.estimated_departure))}
                 {field('Flight', s.flight_number || '—')}
@@ -315,20 +319,26 @@ export default function ManagerPage() {
           <table className="w-full min-w-max">
             <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
               <tr>
-                {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Expenses', 'Handler', 'Notes', ''].map(h => (
+                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Expenses', 'Handler', 'Notes', ''].map(h => (
                   <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className={`divide-y ${darkMode ? 'divide-gray-600' : 'divide-gray-100'}`}>
               {loading ? (
-                <tr><td colSpan={12} className="text-center py-10 text-gray-400">Loading...</td></tr>
+                <tr><td colSpan={13} className="text-center py-10 text-gray-400">Loading...</td></tr>
               ) : data.length === 0 ? (
-                <tr><td colSpan={12} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
+                <tr><td colSpan={13} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
               ) : (
                 data.map((s) => (
                   <tr key={s.id} onClick={() => router.push(`/shipment/${s.id}`)} className={`cursor-pointer ${darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}`}>
-                    <td className={`px-6 py-4 font-medium ${txtColor}`}>{s.tracking_number}</td>
+                    <td className={`px-6 py-4 font-medium ${txtColor}`}>
+                      <div className="flex items-center gap-2">
+                        <span>{s.tracking_number}</span>
+                        <CopyButton text={s.tracking_number} />
+                      </div>
+                    </td>
+                    <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.sales_rep_name || '—'}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.destination}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{fmtDate(s.estimated_departure)}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.flight_number || '—'}</td>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import CopyButton from '@/app/components/CopyButton'
 import { supabase } from '@/lib/supabase'
 import { useParams, useRouter } from 'next/navigation'
 
@@ -229,6 +230,7 @@ export default function ShipmentPage() {
           <h1 className="text-lg sm:text-2xl font-bold text-gray-900 break-all">
             AWB: {shipment.tracking_number}
           </h1>
+          <CopyButton text={shipment.tracking_number} />
           <span className="text-xs sm:text-sm px-2 sm:px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
             {statusLabels[shipment.status]}
           </span>
@@ -276,6 +278,15 @@ export default function ShipmentPage() {
                   )}
                 </div>
               ))}
+              {shipment.sales_rep_name && (
+                <div className="col-span-2">
+                  <p className="text-sm text-gray-500">Sales rep</p>
+                  <p className="font-medium text-gray-900">
+                    {shipment.sales_rep_name}
+                    {shipment.sales_rep_email && <span className="block text-xs font-normal text-gray-500">{shipment.sales_rep_email}</span>}
+                  </p>
+                </div>
+              )}
               <div className="col-span-2">
                 <p className="text-sm text-gray-500">Team</p>
                 <p className="font-medium text-gray-900">{shipment.team || '—'}</p>
