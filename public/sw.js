@@ -6,7 +6,7 @@ self.addEventListener('push', (event) => {
   let data = {}
   try { data = event.data ? event.data.json() : {} } catch (e) { data = { body: event.data && event.data.text() } }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Freight Status Tracker', {
+    self.registration.showNotification(data.title || 'CargoJet Ops Tracker', {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

@@ -217,7 +217,7 @@ export default function TrucksPage() {
             ← Back
           </button>
           <h1 className={`text-2xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            Freight Status Tracker — Trucks
+            CargoJet Ops Tracker — Trucks
           </h1>
         </div>
         <div className="flex items-center gap-4">

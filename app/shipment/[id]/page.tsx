@@ -212,8 +212,8 @@ export default function ShipmentPage() {
     fetchLogs()
   }
 
-  if (loading) return <div className="p-8 text-gray-500">Loading...</div>
-  if (!shipment) return <div className="p-8 text-gray-500">Shipment not found</div>
+  if (loading) return <div className="p-8 text-gray-500 dark:text-gray-400">Loading...</div>
+  if (!shipment) return <div className="p-8 text-gray-500 dark:text-gray-400">Shipment not found</div>
 
   const statusLabels: any = {
     shipment_confirmed: 'Shipment Confirmed',
@@ -231,20 +231,20 @@ export default function ShipmentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="bg-white border-b px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-600 dark:bg-gray-800">
+      <div className="bg-white dark:bg-gray-700 dark:bg-gray-900 dark:border-gray-700 border-b px-3 sm:px-8 py-3 sm:py-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 sm:gap-4 flex-wrap min-w-0">
           <button
             onClick={() => router.back()}
-            className="text-gray-500 hover:text-gray-700 font-medium"
+            className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 font-medium"
           >
             Back
           </button>
-          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 break-all">
+          <h1 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white break-all">
             AWB: {shipment.tracking_number}
           </h1>
           <CopyButton text={shipment.tracking_number} />
-          <span className="text-xs sm:text-sm px-2 sm:px-3 py-1 rounded-full bg-blue-100 text-blue-800 font-medium">
+          <span className="text-xs sm:text-sm px-2 sm:px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 font-medium">
             {statusLabels[shipment.status]}
           </span>
         </div>
@@ -253,7 +253,7 @@ export default function ShipmentPage() {
           className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             editing
               ? 'bg-green-600 hover:bg-green-700 text-white'
-              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+              : 'bg-gray-100 dark:bg-gray-600 hover:bg-gray-200 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200'
           }`}
         >
           {editing ? 'Save Changes' : 'Edit'}
@@ -263,8 +263,8 @@ export default function ShipmentPage() {
       <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <div className="flex flex-col gap-6">
           {/* Shipment Details */}
-          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Shipment Details</h2>
+          <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Shipment Details</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
                 { label: 'Client', key: 'client_name' },
@@ -278,34 +278,34 @@ export default function ShipmentPage() {
                 ...(shipment.sheet_no ? [{ label: 'Actual weight, Ops (kg)', key: 'ops_weight_kg', type: 'number' }] : []),
               ].map(({ label, key, type }) => (
                 <div key={key}>
-                  <p className="text-sm text-gray-500">{label}</p>
+                  <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
                   {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'estimated_departure'].includes(key)) ? (
                     <input
                       type={type || 'text'}
                       value={form[key] || ''}
                       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                      className="w-full border border-gray-300 rounded-lg px-2 py-1 text-gray-900 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full border border-gray-300 dark:border-gray-500 dark:bg-gray-600 rounded-lg px-2 py-1 text-gray-900 dark:text-white text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   ) : (
-                    <p className="font-medium text-gray-900">{shipment[key] ?? '—'}</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{shipment[key] ?? '—'}</p>
                   )}
                 </div>
               ))}
               {shipment.sales_rep_name && (
                 <div className="col-span-2">
-                  <p className="text-sm text-gray-500">Sales rep</p>
-                  <p className="font-medium text-gray-900">
+                  <p className="text-sm text-gray-500 dark:text-gray-400">Sales rep</p>
+                  <p className="font-medium text-gray-900 dark:text-white">
                     {shipment.sales_rep_name}
-                    {shipment.sales_rep_email && <span className="block text-xs font-normal text-gray-500">{shipment.sales_rep_email}</span>}
+                    {shipment.sales_rep_email && <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{shipment.sales_rep_email}</span>}
                   </p>
                 </div>
               )}
               <div className="col-span-2">
-                <p className="text-sm text-gray-500">Team</p>
-                <p className="font-medium text-gray-900">{shipment.team || '—'}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Team</p>
+                <p className="font-medium text-gray-900 dark:text-white">{shipment.team || '—'}</p>
               </div>
               {shipment.sheet_no && (
-                <div className="col-span-2 text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">
+                <div className="col-span-2 text-xs text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-600 rounded-lg px-3 py-2">
                   📋 Synced from Google Sheets (job #{shipment.sheet_no}
                   {shipment.flight_number ? `, ${shipment.carrier ? shipment.carrier + ' ' : ''}${shipment.flight_number}` : ''}
                   {shipment.sales_rep_name ? `, sales: ${shipment.sales_rep_name}` : ''}).
@@ -319,29 +319,29 @@ export default function ShipmentPage() {
                 </div>
               )}
               {shipment.ops_note && (
-                <div className="col-span-2 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-                  <p className="text-xs font-semibold text-blue-700">Task for Ops</p>
-                  <p className="text-sm text-blue-900 whitespace-pre-wrap">{shipment.ops_note}</p>
+                <div className="col-span-2 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg px-3 py-2">
+                  <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Task for Ops</p>
+                  <p className="text-sm text-blue-900 dark:text-blue-100 whitespace-pre-wrap">{shipment.ops_note}</p>
                 </div>
               )}
             </div>
             <div className="mt-4 pt-4 border-t">
-              <p className="text-sm text-gray-500">Notes</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Notes</p>
               {editing ? (
                 <textarea
                   value={form.notes || ''}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  className="w-full border border-gray-300 rounded-lg px-2 py-1 text-gray-900 text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full border border-gray-300 dark:border-gray-500 dark:bg-gray-600 rounded-lg px-2 py-1 text-gray-900 dark:text-white text-sm mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   rows={3}
                 />
               ) : (
-                <p className="text-gray-700 mt-1">{shipment.notes || '—'}</p>
+                <p className="text-gray-700 dark:text-gray-200 mt-1">{shipment.notes || '—'}</p>
               )}
             </div>
             {editing && (
               <button
                 onClick={() => setEditing(false)}
-                className="mt-4 w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg transition-colors"
+                className="mt-4 w-full bg-gray-100 dark:bg-gray-600 hover:bg-gray-200 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 font-medium py-2 rounded-lg transition-colors"
               >
                 Cancel
               </button>
@@ -349,29 +349,29 @@ export default function ShipmentPage() {
           </div>
 
           {/* Expenses */}
-          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+          <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
                 Expenses
                 {expenses.length > 0 && (
-                  <span className="ml-2 text-sm font-normal text-gray-500">
+                  <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
                     Total: {expenses.reduce((sum, e) => sum + e.amount, 0).toLocaleString()} UZS
                   </span>
                 )}
               </h2>
               <button
                 onClick={() => setShowExpenseForm(!showExpenseForm)}
-                className="bg-orange-100 text-orange-700 hover:bg-orange-200 text-sm font-medium px-3 py-1 rounded-lg"
+                className="bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 hover:bg-orange-200 text-sm font-medium px-3 py-1 rounded-lg"
               >
                 + Add Expense
               </button>
             </div>
 
             {showExpenseForm && (
-              <div className="bg-orange-50 rounded-lg p-4 mb-4">
+              <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-4 mb-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Contact *</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 block">Contact *</label>
                     <ContactPicker
                       value={expenseForm.category}
                       onChange={(v) => setExpenseForm({ ...expenseForm, category: v })}
@@ -379,24 +379,24 @@ export default function ShipmentPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-700 mb-1 block">Amount (UZS)</label>
+                    <label className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 block">Amount (UZS)</label>
                     <input
                       type="number"
                       value={expenseForm.amount}
                       onChange={(e) => setExpenseForm({ ...expenseForm, amount: e.target.value })}
                       placeholder="500000"
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                      className="w-full border border-gray-300 dark:border-gray-500 dark:bg-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                     />
                   </div>
                 </div>
                 <div className="mb-3">
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">Description</label>
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-200 mb-1 block">Description</label>
                   <input
                     type="text"
                     value={expenseForm.description}
                     onChange={(e) => setExpenseForm({ ...expenseForm, description: e.target.value })}
                     placeholder="Additional details..."
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full border border-gray-300 dark:border-gray-500 dark:bg-gray-600 rounded-lg px-3 py-2 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
                 <div className="flex gap-2">
@@ -408,7 +408,7 @@ export default function ShipmentPage() {
                   </button>
                   <button
                     onClick={() => setShowExpenseForm(false)}
-                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg text-sm"
+                    className="flex-1 bg-gray-100 dark:bg-gray-600 hover:bg-gray-200 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-200 font-medium py-2 rounded-lg text-sm"
                   >
                     Cancel
                   </button>
@@ -424,17 +424,17 @@ export default function ShipmentPage() {
             ) : (
               <div className="flex flex-col gap-2">
                 {expenses.map((exp) => (
-                  <div key={exp.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <div key={exp.id} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-600 rounded-lg">
                     <div>
-                      <p className="text-sm font-medium text-gray-900">{exp.category}</p>
-                      {exp.description && <p className="text-xs text-gray-500">{exp.description}</p>}
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{exp.category}</p>
+                      {exp.description && <p className="text-xs text-gray-500 dark:text-gray-400">{exp.description}</p>}
                       {exp.is_shared && <p className="text-xs text-blue-500">Auto-distributed from truck</p>}
                     </div>
                     <div className="text-right">
                       <span className="text-sm font-semibold text-orange-600">
                         {exp.amount.toLocaleString()} UZS
                       </span>
-                      <span className={`block mt-1 text-xs px-2 py-0.5 rounded-full ${exp.paid ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'}`}>
+                      <span className={`block mt-1 text-xs px-2 py-0.5 rounded-full ${exp.paid ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300' : 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300'}`}>
                         {exp.paid ? 'Paid' : 'Unpaid'}
                       </span>
                     </div>
@@ -445,8 +445,8 @@ export default function ShipmentPage() {
           </div>
 
           {/* Activity Log */}
-          <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Activity Log</h2>
+          <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Activity Log</h2>
             {logs.length === 0 ? (
               <div className="text-center py-6 text-gray-400">
                 <p>No activity yet</p>
@@ -457,18 +457,18 @@ export default function ShipmentPage() {
                   <div key={log.id} className="flex gap-3 text-sm">
                     <div className="w-2 h-2 rounded-full bg-blue-400 mt-1.5 shrink-0"></div>
                     <div className="flex-1">
-                      <p className="text-gray-900">
+                      <p className="text-gray-900 dark:text-white">
                         <span className="font-medium">{log.users?.full_name || 'Unknown'}</span>
                         {' '}{log.action === 'Updated' ? 'updated' : log.action === 'Uploaded' ? 'uploaded' : 'deleted'}{' '}
                         <span className="font-medium">{log.field_name}</span>
                         {log.old_value && log.new_value && (
-                          <span className="text-gray-500"> from <span className="line-through">{log.old_value}</span> to <span className="text-green-600">{log.new_value}</span></span>
+                          <span className="text-gray-500 dark:text-gray-400"> from <span className="line-through">{log.old_value}</span> to <span className="text-green-600">{log.new_value}</span></span>
                         )}
                         {log.action === 'Uploaded' && (
-                          <span className="text-gray-500"> — {log.new_value}</span>
+                          <span className="text-gray-500 dark:text-gray-400"> — {log.new_value}</span>
                         )}
                         {log.action === 'Deleted' && (
-                          <span className="text-gray-500"> — {log.old_value}</span>
+                          <span className="text-gray-500 dark:text-gray-400"> — {log.old_value}</span>
                         )}
                       </p>
                       <p className="text-gray-400 text-xs mt-0.5">
@@ -483,9 +483,9 @@ export default function ShipmentPage() {
         </div>
 
         {/* Documents */}
-        <div className="bg-white rounded-xl shadow-sm p-4 sm:p-6">
+        <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold text-gray-900">Documents and Photos</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Documents and Photos</h2>
             <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
               {uploading ? 'Uploading...' : '+ Upload'}
               <input
@@ -504,13 +504,13 @@ export default function ShipmentPage() {
           ) : (
             <div className="flex flex-col gap-3">
               {documents.map((doc) => (
-                <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <div key={doc.id} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-600 rounded-lg">
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">
                       {doc.file_type?.includes('image') ? '🖼️' :
                        doc.file_type?.includes('pdf') ? '📄' : '📎'}
                     </span>
-                    <p className="text-sm font-medium text-gray-900">{doc.file_name}</p>
+                    <p className="text-sm font-medium text-gray-900 dark:text-white">{doc.file_name}</p>
                   </div>
                   <div className="flex gap-2">
                     <button

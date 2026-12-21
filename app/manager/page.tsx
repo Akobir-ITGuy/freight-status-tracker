@@ -5,6 +5,7 @@ import PushToggle from '@/app/components/PushToggle'
 import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
 import CopyButton from '@/app/components/CopyButton'
+import BrandMark from '@/app/components/BrandMark'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TrucksSection from '../components/TrucksSection'
@@ -375,9 +376,7 @@ export default function ManagerPage() {
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
             <span className={`w-5 h-0.5 block ${darkMode ? 'bg-gray-300' : 'bg-gray-700'}`}></span>
           </button>
-          <h1 className={`text-base sm:text-2xl font-bold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            Freight Status Tracker
-          </h1>
+          <BrandMark dark={darkMode} />
         </div>
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {currentUser && (
