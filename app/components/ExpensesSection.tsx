@@ -18,7 +18,10 @@ type Entry = {
   group: string            // AWB or truck label
   groupId: string
   link: string | null      // page to open
-  allocations?: { awb: string; amount: number }[]
+  truckExpenseId?: string  // this entry is one AWB's share of a truck expense
+  truckLabel?: string
+  parts?: number           // number of AWB shares of that truck expense
+  partsTotal?: number      // total truck expense amount
 }
 
 const LEGACY = '__legacy__'
@@ -50,22 +53,30 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
     const rows: any[] = exp.data || []
     const list: Entry[] = []
 
-    // allocations of truck expenses to AWBs (informational, not extra debt)
-    const alloc: Record<string, { awb: string; amount: number }[]> = {}
-    rows.filter(r => r.truck_expense_id).forEach(r => {
-      (alloc[r.truck_expense_id] = alloc[r.truck_expense_id] || []).push({ awb: r.shipments?.tracking_number || '—', amount: Number(r.amount) })
-    })
+    // truck expenses that were already split over AWBs: each AWB share is its own entry (like any AWB expense)
+    const trkRows: any[] = trk.data || []
+    const teInfo: Record<string, any> = {}
+    trkRows.forEach(t => { teInfo[t.id] = t })
+    const parts: Record<string, number> = {}
+    rows.filter(r => r.truck_expense_id).forEach(r => { parts[r.truck_expense_id] = (parts[r.truck_expense_id] || 0) + 1 })
 
-    // direct expenses of an AWB = real debt. Shared rows are only allocations of truck expenses.
-    rows.filter(r => !r.is_shared).forEach(r => list.push({
-      key: 's' + r.id, kind: 'shipment', id: r.id, category: r.category, amount: Number(r.amount),
-      paid: !!r.paid, paid_at: r.paid_at, description: r.description, created_at: r.created_at,
-      group: r.shipments?.tracking_number || 'AWB', groupId: r.shipment_id, link: r.shipment_id ? `/shipment/${r.shipment_id}` : null,
-    }))
-    ;(trk.data || []).forEach((t: any) => list.push({
+    rows.forEach(r => {
+      const te = r.truck_expense_id ? teInfo[r.truck_expense_id] : null
+      list.push({
+        key: 's' + r.id, kind: 'shipment', id: r.id, category: r.category, amount: Number(r.amount),
+        paid: !!r.paid, paid_at: r.paid_at, description: te ? (te.description || null) : r.description, created_at: r.created_at,
+        group: r.shipments?.tracking_number || 'AWB', groupId: r.shipment_id, link: r.shipment_id ? `/shipment/${r.shipment_id}` : null,
+        truckExpenseId: r.truck_expense_id || undefined,
+        truckLabel: te ? '🚛 ' + (te.trucks?.truck_number || 'Truck') : undefined,
+        parts: te ? parts[r.truck_expense_id] : undefined,
+        partsTotal: te ? Number(te.amount) : undefined,
+      })
+    })
+    // truck expenses not split yet (truck not unloaded): one line per truck
+    trkRows.filter(t => !parts[t.id]).forEach((t: any) => list.push({
       key: 't' + t.id, kind: 'truck', id: t.id, category: t.category, amount: Number(t.amount),
       paid: !!t.paid, paid_at: t.paid_at, description: t.description, created_at: t.created_at,
-      group: '🚛 ' + (t.trucks?.truck_number || 'Truck'), groupId: t.truck_id, link: null, allocations: alloc[t.id],
+      group: '🚛 ' + (t.trucks?.truck_number || 'Truck'), groupId: t.truck_id, link: null,
     }))
     setEntries(list)
     const names = (cats.data || []).map((c: any) => c.name as string)
@@ -112,6 +123,36 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
     }
     setBusy(false)
     if (errs.length) alert('Not saved: ' + errs.join('; '))
+    await load()
+  }
+
+  const remove = async (e: Entry) => {
+    let text: string
+    if (e.truckExpenseId) {
+      text = `This is the share of ${e.group} in the truck expense ${e.truckLabel} (total ${money(e.partsTotal || 0)}, split over ${e.parts} AWB(s)).\n\nThe WHOLE truck expense with all its AWB shares will be deleted. Continue?`
+    } else if (e.kind === 'truck') {
+      text = `Delete the truck expense ${money(e.amount)} (${e.group})?`
+    } else {
+      text = `Delete the expense ${money(e.amount)} of ${e.group}?`
+    }
+    if (e.paid) text += '\n\nIt is already marked as PAID.'
+    if (!confirm(text + '\n\nThis cannot be undone.')) return
+    setBusy(true)
+    const errs: string[] = []
+    if (e.truckExpenseId || e.kind === 'truck') {
+      const teId = e.truckExpenseId || e.id
+      const r1 = await supabase.from('expenses').delete().eq('truck_expense_id', teId)
+      if (r1.error) errs.push(r1.error.message)
+      const r2 = await supabase.from('truck_expenses').delete().eq('id', teId).select('id')
+      if (r2.error) errs.push(r2.error.message)
+      else if (!r2.data?.length) errs.push('not deleted (no permission?)')
+    } else {
+      const r = await supabase.from('expenses').delete().eq('id', e.id).select('id')
+      if (r.error) errs.push(r.error.message)
+      else if (!r.data?.length) errs.push('not deleted (no permission?)')
+    }
+    setBusy(false)
+    if (errs.length) alert('Not deleted: ' + errs.join('; '))
     await load()
   }
 
@@ -210,8 +251,8 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
                           <p className={`text-xs ${mute}`}>
                             {day(e.created_at)}{e.description ? ` · ${e.description}` : ''}{e.paid && e.paid_at ? ` · paid ${day(e.paid_at)}` : ''}
                           </p>
-                          {e.allocations && e.allocations.length > 0 && (
-                            <p className={`text-xs ${mute}`}>Split: {e.allocations.map(a => `${a.awb} ${money(a.amount)}`).join(', ')}</p>
+                          {e.truckLabel && (
+                            <p className={`text-xs ${mute}`}>{e.truckLabel} · share of {money(e.partsTotal || 0)}, split over {e.parts} AWB(s) by weight</p>
                           )}
                         </div>
                         {open === LEGACY && (
@@ -226,6 +267,14 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
                             e.paid ? (darkMode ? 'bg-gray-600 text-gray-200' : 'bg-gray-100 text-gray-600') : 'bg-green-600 text-white hover:bg-green-700'}`}
                         >
                           {e.paid ? 'Undo' : 'Paid ✓'}
+                        </button>
+                        <button
+                          disabled={busy}
+                          onClick={() => remove(e)}
+                          title="Delete"
+                          className={`shrink-0 px-2 py-2 rounded-lg text-sm disabled:opacity-50 ${darkMode ? 'text-red-300 hover:bg-gray-600' : 'text-red-500 hover:bg-red-50'}`}
+                        >
+                          🗑️
                         </button>
                       </div>
                     ))}

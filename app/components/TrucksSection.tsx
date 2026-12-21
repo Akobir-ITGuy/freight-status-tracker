@@ -128,13 +128,23 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   }
 
   const deleteTruck = async (truckId: string) => {
+    const { data: tes } = await supabase.from('truck_expenses').select('id').eq('truck_id', truckId)
+    const teIds = (tes || []).map((x: any) => x.id)
+    if (teIds.length) {
+      const { data: shares } = await supabase.from('expenses').select('id').in('truck_expense_id', teIds).limit(1)
+      if (shares && shares.length) {
+        alert('This truck cannot be deleted: its expenses are already split over AWBs. Delete those expenses in the Expenses section first.')
+        return
+      }
+    }
     if (!confirm('Are you sure you want to delete this truck? All assigned AWBs will be unassigned.')) return
     const assignedShipments = truckShipments[truckId] || []
     for (const s of assignedShipments) {
       await supabase.from('shipments').update({ truck_id: null }).eq('id', s.id)
     }
     await supabase.from('truck_expenses').delete().eq('truck_id', truckId)
-    await supabase.from('trucks').delete().eq('id', truckId)
+    const { error } = await supabase.from('trucks').delete().eq('id', truckId)
+    if (error) alert('Truck was NOT deleted: ' + error.message)
     fetchTrucks()
     fetchShipments()
   }
