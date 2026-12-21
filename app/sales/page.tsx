@@ -114,7 +114,6 @@ export default function SalesPage() {
       flight_number: form.flight_number || null,
       notes: form.notes || null,
       status: 'shipment_confirmed',
-      fwb_status: 'na',
       created_by: user?.id,
       team: userData?.team
     })
@@ -148,14 +147,6 @@ export default function SalesPage() {
     await supabase
       .from('shipments')
       .update({ status })
-      .eq('id', shipmentId)
-    fetchShipments()
-  }
-
-  const updateFwb = async (shipmentId: string, fwbStatus: string) => {
-    await supabase
-      .from('shipments')
-      .update({ fwb_status: fwbStatus })
       .eq('id', shipmentId)
     fetchShipments()
   }
@@ -207,7 +198,7 @@ export default function SalesPage() {
       <table className="w-full">
         <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
           <tr>
-            {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Handler', 'Notes'].map(h => (
+            {['AWB', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'Handler', 'Notes'].map(h => (
               <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>{h}</th>
             ))}
           </tr>
@@ -244,21 +235,6 @@ export default function SalesPage() {
                       {statusLabels[s.status] || s.status}
                     </span>
                   )}
-                </td>
-                <td className="px-6 py-4">
-                  <select
-                    value={s.fwb_status || 'na'}
-                    onChange={(e) => updateFwb(s.id, e.target.value)}
-                    className={`text-sm border rounded-lg px-2 py-1 font-medium ${
-                      s.fwb_status === 'sent' ? 'bg-green-100 text-green-800 border-green-200' :
-                      s.fwb_status === 'not_sent' ? 'bg-red-100 text-red-800 border-red-200' :
-                      'bg-gray-100 text-gray-600 border-gray-200'
-                    }`}
-                  >
-                    <option value="na">N/A</option>
-                    <option value="not_sent">Not Sent</option>
-                    <option value="sent">Sent</option>
-                  </select>
                 </td>
                 <td className={`px-6 py-4 text-sm ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
                   {specialists.find(sp => sp.id === s.assigned_specialist)?.full_name || '—'}

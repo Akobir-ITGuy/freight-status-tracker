@@ -197,16 +197,6 @@ export default function ManagerPage() {
       </span>
     )
 
-  const fwbBadge = (s: any) => (
-    <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-      s.fwb_status === 'sent' ? 'bg-green-100 text-green-800' :
-      s.fwb_status === 'not_sent' ? 'bg-red-100 text-red-800' :
-      'bg-gray-100 text-gray-600'
-    }`}>
-      {s.fwb_status === 'sent' ? 'Sent' : s.fwb_status === 'not_sent' ? 'Not Sent' : 'N/A'}
-    </span>
-  )
-
   const expensesText = (s: any) =>
     s.expenses?.length > 0
       ? s.expenses.reduce((sum: number, e: any) => sum + e.amount, 0).toLocaleString() + ' UZS'
@@ -293,10 +283,6 @@ export default function ManagerPage() {
                 {field('Flight', formatFlight(s))}
                 {field('Pcs', s.pcs || '—')}
                 {field('GW', weightCell(s))}
-                <div>
-                  <p className="text-xs text-gray-400">FWB</p>
-                  <div className="mt-0.5">{fwbBadge(s)}</div>
-                </div>
               </div>
               <div className="mt-3">
                 <p className="text-xs text-gray-400">Expenses</p>
@@ -323,16 +309,16 @@ export default function ManagerPage() {
           <table className="w-full min-w-max">
             <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
               <tr>
-                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'FWB', 'Expenses', 'Handler', 'Notes', ''].map(h => (
+                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'Expenses', 'Handler', 'Notes', ''].map(h => (
                   <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className={`divide-y ${darkMode ? 'divide-gray-600' : 'divide-gray-100'}`}>
               {loading ? (
-                <tr><td colSpan={13} className="text-center py-10 text-gray-400">Loading...</td></tr>
+                <tr><td colSpan={12} className="text-center py-10 text-gray-400">Loading...</td></tr>
               ) : data.length === 0 ? (
-                <tr><td colSpan={13} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
+                <tr><td colSpan={12} className="text-center py-10 text-gray-400">No AWBs yet</td></tr>
               ) : (
                 data.map((s) => (
                   <tr key={s.id} className={darkMode ? 'hover:bg-gray-600' : 'hover:bg-gray-50'}>
@@ -350,7 +336,6 @@ export default function ManagerPage() {
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.pcs || '—'}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{weightCell(s)}</td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{statusControl(s, showStatusDropdown)}</td>
-                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{fwbBadge(s)}</td>
                     <td className="px-6 py-4 text-sm font-medium text-orange-600" onClick={(e) => e.stopPropagation()}>{expensesText(s)}</td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{handlerControl(s, showStatusDropdown)}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`} onClick={(e) => e.stopPropagation()}>{notesCell(s, 30)}</td>
