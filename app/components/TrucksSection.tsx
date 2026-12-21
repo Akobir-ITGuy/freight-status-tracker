@@ -139,42 +139,10 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   }
 
   const updateTruckStatus = async (truckId: string, status: string) => {
-    await supabase.from('trucks').update({ status }).eq('id', truckId)
-    if (status === 'unloaded') await distributeExpenses(truckId)
+    // when a truck becomes "Unloaded", the database splits its expenses over the AWBs by weight (trigger)
+    const { error } = await supabase.from('trucks').update({ status }).eq('id', truckId)
+    if (error) alert('Status was NOT changed: ' + error.message)
     fetchTrucks()
-  }
-
-  const distributeExpenses = async (truckId: string) => {
-    const { data: truckShipmentsList } = await supabase
-      .from('shipments').select('id, weight_kg, ops_weight_kg').eq('truck_id', truckId)
-    const { data: expenses } = await supabase
-      .from('truck_expenses').select('id, amount, category, description, paid').eq('truck_id', truckId)
-
-    if (!truckShipmentsList || !truckShipmentsList.length || !expenses) return
-    const totalWeight = truckShipmentsList.reduce((sum, s) => sum + effWeight(s), 0)
-    if (!(totalWeight > 0)) return
-
-    // do not distribute the same truck expense twice
-    const { data: done } = await supabase.from('expenses').select('truck_expense_id')
-      .in('truck_expense_id', expenses.map((e: any) => e.id))
-    const already = new Set((done || []).map((d: any) => d.truck_expense_id))
-
-    for (const exp of expenses) {
-      if (already.has(exp.id)) continue
-      for (const shipment of truckShipmentsList) {
-        const share = (effWeight(shipment) / totalWeight) * Number(exp.amount)
-        const { error } = await supabase.from('expenses').insert({
-          shipment_id: shipment.id,
-          category: exp.category,
-          amount: Math.round(share),
-          currency: 'UZS',
-          description: exp.description ? `Truck: ${exp.description}` : 'Auto-distributed from truck expenses',
-          is_shared: true,
-          truck_expense_id: exp.id,
-        })
-        if (error) alert('Could not distribute expense: ' + error.message)
-      }
-    }
   }
 
   const statusLabels: any = {
