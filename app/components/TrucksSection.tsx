@@ -22,6 +22,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   const [selectedTruck, setSelectedTruck] = useState<any>(null)
   const [activeTab, setActiveTab] = useState('active')
   const [categories, setCategories] = useState<string[]>([])
+  const [confirmUnload, setConfirmUnload] = useState<{ truck: any; to: 'unloaded' | 'loading' } | null>(null)
 
   const [truckForm, setTruckForm] = useState({
     truck_number: '',
@@ -145,26 +146,70 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
     fetchTrucks()
   }
 
-  const statusLabels: any = {
-    loading: 'Loading',
-    en_route: 'En Route',
-    arrived: 'Arrived',
-    unloaded: 'Unloaded'
-  }
-
-  const statusColors: any = {
-    loading: 'bg-yellow-100 text-yellow-800',
-    en_route: 'bg-blue-100 text-blue-800',
-    arrived: 'bg-green-100 text-green-800',
-    unloaded: 'bg-gray-100 text-gray-800'
-  }
-
   const isManager = currentUser?.role === 'ops_manager'
+
   const activeTrucks = trucks.filter(t => t.status !== 'unloaded')
   const archivedTrucks = trucks.filter(t => t.status === 'unloaded')
 
+  const confirmInfo = (() => {
+    if (!confirmUnload) return null
+    const t = confirmUnload.truck
+    const ships = truckShipments[t.id] || []
+    const weight = ships.reduce((sum: number, x: any) => sum + effWeight(x), 0)
+    const exps = t.truck_expenses || []
+    const total = exps.reduce((sum: number, e: any) => sum + Number(e.amount), 0)
+    const blocked = confirmUnload.to === 'unloaded' && exps.length > 0 && !(weight > 0)
+    return { ships, weight, exps, total, blocked }
+  })()
+
+  const doConfirm = async () => {
+    if (!confirmUnload || confirmInfo?.blocked) return
+    const { truck, to } = confirmUnload
+    setConfirmUnload(null)
+    await updateTruckStatus(truck.id, to)
+  }
+
   return (
     <div>
+      {confirmUnload && confirmInfo && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" onClick={() => setConfirmUnload(null)}>
+          <div className={`rounded-xl shadow-xl w-full max-w-md p-6 ${darkMode ? 'bg-gray-700 text-white' : 'bg-white text-gray-900'}`} onClick={(e) => e.stopPropagation()}>
+            {confirmUnload.to === 'unloaded' ? (
+              <>
+                <h3 className="text-lg font-bold mb-2">Mark {confirmUnload.truck.truck_number} as Unloaded?</h3>
+                {confirmInfo.blocked ? (
+                  <p className="text-sm text-red-600 mb-4">
+                    This truck has expenses but no AWBs with weight, so they cannot be split. Add AWBs to the truck first.
+                  </p>
+                ) : (
+                  <ul className={`text-sm mb-4 list-disc pl-5 space-y-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                    <li>AWBs on the truck: <b>{confirmInfo.ships.length}</b> ({confirmInfo.weight.toLocaleString()} kg)</li>
+                    <li>
+                      Truck expenses: <b>{confirmInfo.exps.length}</b> ({confirmInfo.total.toLocaleString()} UZS) will be split over the AWBs by weight
+                    </li>
+                    <li>The truck moves to the Archive</li>
+                  </ul>
+                )}
+              </>
+            ) : (
+              <>
+                <h3 className="text-lg font-bold mb-2">Remove the Unloaded mark from {confirmUnload.truck.truck_number}?</h3>
+                <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                  The truck returns to Active. Expenses that were already split over the AWBs stay on the AWBs.
+                </p>
+              </>
+            )}
+            <div className="flex gap-2">
+              <button onClick={() => setConfirmUnload(null)} className={`flex-1 py-2 rounded-lg font-medium ${darkMode ? 'bg-gray-600' : 'bg-gray-100 text-gray-700'}`}>Cancel</button>
+              {!confirmInfo.blocked && (
+                <button onClick={doConfirm} className={`flex-1 py-2 rounded-lg font-semibold text-white ${confirmUnload.to === 'unloaded' ? 'bg-green-600 hover:bg-green-700' : 'bg-orange-500 hover:bg-orange-600'}`}>
+                  {confirmUnload.to === 'unloaded' ? 'Yes, unloaded' : 'Yes, remove'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {/* Trucks Header */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex gap-2">
@@ -221,9 +266,9 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                           Ref: {truck.truck_reference}
                         </span>
                       )}
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${statusColors[truck.status]}`}>
-                        {statusLabels[truck.status]}
-                      </span>
+                      {truck.status === 'unloaded' && (
+                        <span className="text-xs px-2 py-1 rounded-full font-medium bg-green-100 text-green-800">✓ Unloaded</span>
+                      )}
                     </div>
                     <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                       China → Tashkent | Departure: {truck.departure_date || '—'} | Arrival: {truck.arrival_date || '—'}
@@ -234,15 +279,19 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                   </div>
                   {isManager && (
                     <div className="flex gap-2">
-                      <select
-                        value={truck.status}
-                        onChange={(e) => updateTruckStatus(truck.id, e.target.value)}
-                        className={`text-sm border rounded-lg px-2 py-1 ${darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'border-gray-200 text-gray-700'}`}
-                      >
-                        {Object.entries(statusLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label as string}</option>
-                        ))}
-                      </select>
+                      <label className={`flex items-center gap-2 text-sm font-medium px-3 py-1 rounded-lg border cursor-pointer select-none ${
+                        truck.status === 'unloaded'
+                          ? 'bg-green-50 border-green-200 text-green-800'
+                          : darkMode ? 'border-gray-500 text-gray-200' : 'border-gray-200 text-gray-700'
+                      }`}>
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4"
+                          checked={truck.status === 'unloaded'}
+                          onChange={() => setConfirmUnload({ truck, to: truck.status === 'unloaded' ? 'loading' : 'unloaded' })}
+                        />
+                        Unloaded
+                      </label>
                       <button
                         onClick={() => { setSelectedTruck(truck); setShowExpenseForm(true) }}
                         className="bg-orange-100 text-orange-700 hover:bg-orange-200 text-sm font-medium px-3 py-1 rounded-lg"
