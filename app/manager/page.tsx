@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { formatFlight } from '@/lib/flight'
 import { statusLabels, statusColors } from '@/lib/statuses'
+import { applyTheme } from '@/lib/theme'
 import PushToggle from '@/app/components/PushToggle'
 import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
@@ -367,6 +368,7 @@ export default function ManagerPage() {
               const newMode = !darkMode
               setDarkMode(newMode)
               localStorage.setItem('darkMode', String(newMode))
+              applyTheme(newMode)
             }}
             title={darkMode ? 'Light mode' : 'Dark mode'}
             aria-label={darkMode ? 'Light mode' : 'Dark mode'}

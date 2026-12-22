@@ -20,11 +20,11 @@ export const metadata: Metadata = {
   description: "CargoJet Logistics & Forwarding: operations tracker",
   applicationName: "CargoJet Ops Tracker",
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "CargoJet Ops", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "CargoJet Ops", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ee9b00",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -39,7 +39,7 @@ export default function RootLayout({
     >
       <head>
         {/* apply the saved theme before the first paint (no white flash) */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('darkMode')==='true')document.documentElement.classList.add('dark')}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('darkMode')==='true'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#111827')}}catch(e){}" }} />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeSync />
