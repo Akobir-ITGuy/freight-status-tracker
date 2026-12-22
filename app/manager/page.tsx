@@ -169,13 +169,13 @@ export default function ManagerPage() {
   }
 
   const menuItemsAll = [
-    ...(isAdmin ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
     { id: 'active', label: 'Active Shipments', icon: '📦' },
     { id: 'completed', label: 'Completed Shipments', icon: '✅' },
     { id: 'trucks', label: 'Trucks', icon: '🚛' },
     { id: 'expenses', label: 'Expenses', icon: '💰' },
     { id: 'guide', label: 'User Guide', icon: '📖' },
     { id: 'feedback', label: 'Feedback', icon: '💬' },
+    ...(isAdmin ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
   ]
   const menuItems = menuItemsAll.filter(m =>
     isSales ? !['expenses', 'log'].includes(m.id)
@@ -428,6 +428,7 @@ export default function ManagerPage() {
                   key={item.id}
                   onClick={() => { setActiveSection(item.id); setMenuOpen(false) }}
                   className={`flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
+                    item.id === 'log' ? 'mt-10 text-xs opacity-60 hover:opacity-100 py-2 ' : ''}${
                     activeSection === item.id
                       ? 'bg-blue-50 text-blue-700 font-medium'
                       : darkMode ? 'text-gray-300 hover:bg-gray-800' : 'text-gray-600 hover:bg-gray-50'
