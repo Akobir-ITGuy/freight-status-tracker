@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminClient, sendPushToUsers, shipmentSummary } from '@/lib/pushServer'
+import { adminClient, sendPushToUsers } from '@/lib/pushServer'
 
 // Called by a database trigger when a new shipment appears. Notifies the Ops managers and Admins.
 export async function POST(request: NextRequest) {
@@ -16,8 +16,8 @@ export async function POST(request: NextRequest) {
 
   const { data: managers } = await db.from('users').select('id').in('role', ['ops_manager', 'admin'])
   const result = await sendPushToUsers((managers || []).map((m: any) => m.id), {
-    title: `Новая накладная ${s.tracking_number}`,
-    body: [s.client_name, shipmentSummary(s)].filter(Boolean).join(' · '),
+    title: `New AWB: ${s.tracking_number}`,
+    body: `Note: ${String(s.ops_note || s.notes || '—').replace(/\s+/g, ' ').trim().slice(0, 200)}`,
     url: `/shipment/${s.id}`,
     tag: `new-${s.id}`,
   })
