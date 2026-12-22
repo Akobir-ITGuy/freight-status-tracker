@@ -8,6 +8,7 @@ import PushToggle from '@/app/components/PushToggle'
 import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
 import ActivityLog from '@/app/components/ActivityLog'
+import ChangePassword from '@/app/components/ChangePassword'
 import CopyButton from '@/app/components/CopyButton'
 import BrandMark from '@/app/components/BrandMark'
 import { supabase } from '@/lib/supabase'
@@ -150,6 +151,7 @@ export default function ManagerPage() {
     { id: 'expenses', label: 'Expenses', icon: '💰' },
     { id: 'guide', label: 'User Guide', icon: '📖' },
     { id: 'feedback', label: 'Feedback', icon: '💬' },
+    { id: 'password', label: 'Change password', icon: '🔑' },
     ...(isAdmin ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
   ]
   const menuItems = menuItemsAll.filter(m =>
@@ -457,6 +459,8 @@ export default function ManagerPage() {
           {activeSection === 'trucks' && (
             <TrucksSection darkMode={darkMode} currentUser={currentUser} />
           )}
+
+          {activeSection === 'password' && <ChangePassword darkMode={darkMode} />}
 
           {activeSection === 'log' && isAdmin && <ActivityLog darkMode={darkMode} />}
 
