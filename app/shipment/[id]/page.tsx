@@ -1,6 +1,7 @@
 'use client'
 
 import { formatFlight } from '@/lib/flight'
+import { statusLabels } from '@/lib/statuses'
 import { useState, useEffect } from 'react'
 import CopyButton from '@/app/components/CopyButton'
 import ContactPicker from '@/app/components/ContactPicker'
@@ -240,20 +241,6 @@ export default function ShipmentPage() {
   if (loading) return <div className="p-8 text-gray-500 dark:text-gray-400">Loading...</div>
   if (!shipment) return <div className="p-8 text-gray-500 dark:text-gray-400">Shipment not found</div>
 
-  const statusLabels: any = {
-    shipment_confirmed: 'Shipment Confirmed',
-    arrived_at_wh: 'Arrived at W/H',
-    departed_from_wh: 'Departed from W/H',
-    under_customs: 'Under Customs Formalities',
-    arrived_cn_kz: 'Arrived at CN/KZ Border',
-    arrived_kz_uz: 'Arrived at KZ/UZ Border',
-    heading_to_tas: 'Heading to TAS',
-    at_airport: 'At Airport',
-    departed: 'Departed',
-    arrived_destination: 'Arrived at Destination',
-    completed: 'Completed',
-    postponed: 'Postponed'
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-600 dark:bg-gray-800">

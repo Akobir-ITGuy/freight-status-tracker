@@ -215,6 +215,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                     <li>
                       Truck expenses: <b>{confirmInfo.exps.length}</b> ({confirmInfo.total.toLocaleString()} UZS) will be split over the AWBs by weight
                     </li>
+                    <li>All AWBs on the truck (except Completed) get the status <b>Truck Unloaded</b></li>
                     <li>The truck moves to the Archive</li>
                   </ul>
                 )}
@@ -223,7 +224,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
               <>
                 <h3 className="text-lg font-bold mb-2">Remove the Unloaded mark from {confirmUnload.truck.truck_number}?</h3>
                 <p className={`text-sm mb-4 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                  The truck returns to Active. Expenses that were already split over the AWBs stay on the AWBs.
+                  The truck returns to Active. Expenses that were already split over the AWBs stay on the AWBs. AWBs still at "Truck Unloaded" go back to "Truck Loaded".
                 </p>
               </>
             )}
