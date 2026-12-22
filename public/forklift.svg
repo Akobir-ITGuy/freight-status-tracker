@@ -1,29 +1,38 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#111827"/>
+<rect width="512" height="512" fill="#f1f5f9"/>
 <g transform="translate(30,8)">
-  <!-- cargo box on the forks -->
-  <rect x="62" y="252" width="72" height="68" rx="7" fill="#ffffff"/>
-  <rect x="62" y="252" width="72" height="14" rx="5" fill="#d1d5db"/>
-  <!-- forks and carriage -->
-  <rect x="62" y="320" width="92" height="13" rx="3" fill="#ffffff"/>
-  <rect x="134" y="236" width="26" height="110" rx="5" fill="#ffffff"/>
+  <!-- cargo: two kraft-paper boxes with tape -->
+  <rect x="62" y="252" width="72" height="68" rx="6" fill="#b9763a"/>
+  <rect x="62" y="252" width="72" height="12" rx="5" fill="#9a5f2a"/>
+  <rect x="92" y="252" width="14" height="68" fill="#f3d9a4"/>
+  <rect x="71" y="204" width="54" height="48" rx="5" fill="#d9944e"/>
+  <rect x="71" y="204" width="54" height="10" rx="4" fill="#b9763a"/>
+  <rect x="91" y="204" width="14" height="48" fill="#f3d9a4"/>
+  <!-- forks and carriage (steel) -->
+  <rect x="62" y="320" width="92" height="13" rx="3" fill="#4b5563"/>
+  <rect x="134" y="236" width="26" height="110" rx="5" fill="#374151"/>
   <!-- mast -->
-  <rect x="150" y="128" width="16" height="222" rx="5" fill="#ffffff"/>
+  <rect x="150" y="128" width="16" height="222" rx="5" fill="#4b5563"/>
   <rect x="172" y="128" width="10" height="222" rx="4" fill="#9ca3af"/>
-  <!-- body -->
-  <path d="M182 276 h138 a16 16 0 0 1 16 16 v58 h-170 z" fill="#ee9b00"/>
+  <!-- body: safety yellow -->
+  <path d="M182 276 h138 a16 16 0 0 1 16 16 v58 h-170 z" fill="#f5b400"/>
+  <path d="M182 330 h154 v20 h-170 z" fill="#d99a00"/>
   <!-- counterweight -->
-  <path d="M312 236 h46 a18 18 0 0 1 18 18 v96 h-64 z" fill="#ee9b00"/>
-  <!-- cab frame -->
-  <rect x="198" y="186" width="12" height="94" rx="4" fill="#ffffff"/>
-  <rect x="286" y="186" width="12" height="94" rx="4" fill="#ffffff"/>
-  <rect x="190" y="174" width="116" height="16" rx="7" fill="#ffffff"/>
+  <path d="M312 236 h46 a18 18 0 0 1 18 18 v96 h-64 z" fill="#e8a800"/>
+  <path d="M312 330 h64 v20 h-64 z" fill="#c78d00"/>
+  <!-- cab frame (dark steel) + glass -->
+  <rect x="210" y="190" width="76" height="86" fill="#93c5fd" opacity=".28"/>
+  <rect x="198" y="186" width="12" height="94" rx="4" fill="#374151"/>
+  <rect x="286" y="186" width="12" height="94" rx="4" fill="#374151"/>
+  <rect x="190" y="174" width="116" height="16" rx="7" fill="#374151"/>
   <!-- seat -->
-  <rect x="240" y="244" width="34" height="34" rx="6" fill="#111827" opacity=".55"/>
-  <!-- wheels -->
-  <circle cx="226" cy="358" r="38" fill="#111827" stroke="#ffffff" stroke-width="12"/>
-  <circle cx="226" cy="358" r="10" fill="#ffffff"/>
-  <circle cx="340" cy="362" r="30" fill="#111827" stroke="#ffffff" stroke-width="12"/>
-  <circle cx="340" cy="362" r="8" fill="#ffffff"/>
+  <rect x="240" y="244" width="34" height="34" rx="6" fill="#1f2937"/>
+  <!-- wheels: black tyres, steel hubs -->
+  <circle cx="226" cy="358" r="40" fill="#1f2937"/>
+  <circle cx="226" cy="358" r="22" fill="#9ca3af"/>
+  <circle cx="226" cy="358" r="9" fill="#374151"/>
+  <circle cx="340" cy="362" r="32" fill="#1f2937"/>
+  <circle cx="340" cy="362" r="17" fill="#9ca3af"/>
+  <circle cx="340" cy="362" r="7" fill="#374151"/>
 </g>
 </svg>
