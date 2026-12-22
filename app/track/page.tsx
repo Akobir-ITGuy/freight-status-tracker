@@ -38,12 +38,13 @@ export default function TrackPage() {
   const events = result?.events || []
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      <header className="bg-[#0b2a4a] text-white">
-        <div className="max-w-2xl mx-auto px-5 py-5 flex items-center gap-3">
-          {/* replace with the CargoPoint logo: put /public/cargopoint-logo.svg and use <img> here */}
-          <span className="text-2xl font-bold tracking-tight">Cargo<span className="text-[#f5a623]">Point</span></span>
-          <span className="text-sm text-slate-300 border-l border-slate-500 pl-3">Shipment Tracking</span>
+      <header className="bg-white border-b border-slate-200">
+        <div className="max-w-2xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/cargopoint-logo.svg" alt="CargoPoint" className="h-9 sm:h-11 w-auto" />
+          <span className="text-sm font-medium text-slate-500">Shipment Tracking</span>
         </div>
+        <div className="h-1 bg-[#ff7900]" />
       </header>
 
       <main className="flex-1 max-w-2xl w-full mx-auto px-5 py-8">
@@ -55,9 +56,9 @@ export default function TrackPage() {
             onChange={(e) => setAwb(e.target.value)}
             placeholder="e.g. 235-12345678"
             inputMode="numeric"
-            className="flex-1 min-w-0 border border-slate-300 rounded-lg px-4 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-[#0b2a4a]"
+            className="flex-1 min-w-0 border border-slate-300 rounded-lg px-4 py-3 text-base bg-white focus:outline-none focus:ring-2 focus:ring-[#ff7900]"
           />
-          <button disabled={loading} className="bg-[#0b2a4a] hover:bg-[#12395f] text-white font-medium rounded-lg px-5 disabled:opacity-60">
+          <button disabled={loading} className="bg-[#ff7900] hover:bg-[#e66d00] text-white font-medium rounded-lg px-5 disabled:opacity-60">
             {loading ? '…' : 'Track'}
           </button>
         </form>
@@ -79,7 +80,7 @@ export default function TrackPage() {
                   const current = i === events.length - 1
                   return (
                     <li key={i} className="pl-6 pb-6 last:pb-0 relative">
-                      <span className={`absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 ${current ? 'bg-[#f5a623] border-[#f5a623]' : 'bg-white border-slate-300'}`} />
+                      <span className={`absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 ${current ? 'bg-[#ff7900] border-[#ff7900]' : 'bg-white border-slate-300'}`} />
                       <p className={`font-medium ${current ? 'text-slate-900' : 'text-slate-600'}`}>{e.text}</p>
                       <p className="text-sm text-slate-500">{date} · {time}</p>
                     </li>
@@ -92,7 +93,11 @@ export default function TrackPage() {
         )}
       </main>
 
-      <footer className="text-center text-xs text-slate-400 py-6">© CargoPoint Logistics &amp; Forwarding</footer>
+      <footer className="flex flex-col items-center gap-2 py-8">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/cargopoint-slogan.svg" alt="solutions beyond logistics" className="h-14 w-auto" />
+        <p className="text-xs text-slate-400">© CargoPoint</p>
+      </footer>
     </div>
   )
 }
