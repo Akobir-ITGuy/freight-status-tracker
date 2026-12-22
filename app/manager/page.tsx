@@ -5,6 +5,7 @@ import { formatFlight } from '@/lib/flight'
 import PushToggle from '@/app/components/PushToggle'
 import DetailsButton from '@/app/components/DetailsButton'
 import ExpensesSection from '@/app/components/ExpensesSection'
+import ActivityLog from '@/app/components/ActivityLog'
 import CopyButton from '@/app/components/CopyButton'
 import BrandMark from '@/app/components/BrandMark'
 import { supabase } from '@/lib/supabase'
@@ -57,11 +58,17 @@ export default function ManagerPage() {
   }
 
   const fetchData = async () => {
-    const { data: shipmentsData } = await supabase
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    const { data: me } = await supabase.from('users').select('role').eq('id', user.id).single()
+    // Ops manager sees everything; a specialist sees only AWBs assigned to them
+    let q = supabase
       .from('shipments')
       .select('*, expenses(*)')
       .eq('sheet_cancelled', false)
       .order('created_at', { ascending: false })
+    if (me?.role !== 'ops_manager') q = q.eq('assigned_specialist', user.id)
+    const { data: shipmentsData } = await q
 
     const { data: specialistsData } = await supabase
       .from('users')
@@ -138,6 +145,7 @@ export default function ManagerPage() {
     postponed: 'bg-red-100 text-red-800'
   }
 
+  const isManager = currentUser?.role === 'ops_manager'
   const [search, setSearch] = useState('')
   const opsStatuses = ['heading_to_tas', 'at_airport', 'departed', 'arrived_destination', 'completed', 'postponed']
   // A shipment is visible to Ops once it is ops-status OR synced from the sheet (Ops tick = visible)
@@ -156,6 +164,7 @@ export default function ManagerPage() {
   }
 
   const menuItems = [
+    ...(isManager ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
     { id: 'active', label: 'Active Shipments', icon: '📦' },
     { id: 'completed', label: 'Completed Shipments', icon: '✅' },
     { id: 'trucks', label: 'Trucks', icon: '🚛' },
@@ -203,7 +212,7 @@ export default function ManagerPage() {
       : '—'
 
   const handlerControl = (s: any, editable: boolean, big = false) =>
-    editable ? (
+    editable && isManager ? (
       <select
         value={s.assigned_specialist || ''}
         onChange={(e) => assignSpecialist(s.id, e.target.value)}
@@ -233,7 +242,7 @@ export default function ManagerPage() {
   )
 
   const deleteControl = (s: any) =>
-    s.sheet_no ? (
+    !isManager ? null : s.sheet_no ? (
       <span className="text-xs text-gray-400" title="Synced from Google Sheets: remove the Ops tick in the sheet instead">📋</span>
     ) : (
       <button
@@ -455,6 +464,8 @@ export default function ManagerPage() {
           {activeSection === 'trucks' && (
             <TrucksSection darkMode={darkMode} currentUser={currentUser} />
           )}
+
+          {activeSection === 'log' && isManager && <ActivityLog darkMode={darkMode} />}
 
           {activeSection === 'guide' && (
             <div className={`rounded-xl shadow-sm p-10 text-center max-w-lg mx-auto ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>

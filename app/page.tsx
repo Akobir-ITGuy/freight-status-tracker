@@ -36,8 +36,9 @@ export default function LoginPage() {
       router.push('/manager')
     } else if (userData?.role === 'ops_specialist') {
       router.push('/specialist')
-    } else if (userData?.role === 'sales') {
-      router.push('/sales')
+    } else {
+      await supabase.auth.signOut()
+      setError('Этот аккаунт не имеет доступа к приложению')
     }
 
     setLoading(false)
