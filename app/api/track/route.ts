@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createHash } from 'crypto'
 import { adminClient } from '@/lib/pushServer'
 import { CLIENT_TEXT } from '@/lib/trackTexts'
 
@@ -6,7 +7,8 @@ import { CLIENT_TEXT } from '@/lib/trackTexts'
 // No client names, weights, notes, expenses or internal codes ever leave this route.
 const hits = new Map<string, { n: number; t: number }>()
 
-function limited(ip: string) {
+// fallback only (used if the database is unreachable): per-instance memory
+function limitedLocal(ip: string) {
   const now = Date.now()
   const h = hits.get(ip)
   if (!h || now - h.t > 60_000) { hits.set(ip, { n: 1, t: now }); return false }
@@ -14,17 +16,31 @@ function limited(ip: string) {
   return h.n > 20
 }
 
+// shared across all server instances: 15 per minute and 120 per hour per visitor, 400 per minute overall
+async function limited(db: ReturnType<typeof adminClient>, ip: string) {
+  const key = createHash('sha256').update(ip).digest('hex').slice(0, 32)
+  try {
+    const checks = await Promise.all([
+      db.rpc('track_rate_hit', { p_key: `m:${key}`, p_window_seconds: 60, p_limit: 15 }),
+      db.rpc('track_rate_hit', { p_key: `h:${key}`, p_window_seconds: 3600, p_limit: 120 }),
+      db.rpc('track_rate_hit', { p_key: 'all', p_window_seconds: 60, p_limit: 400 }),
+    ])
+    if (checks.some((c) => c.error)) return limitedLocal(ip)
+    return checks.some((c) => c.data === true)
+  } catch { return limitedLocal(ip) }
+}
+
 export async function GET(request: NextRequest) {
   const ip = (request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim()
-  if (limited(ip)) return NextResponse.json({ error: 'Too many requests. Please try again in a minute.' }, { status: 429 })
+  const db = adminClient()
+  if (await limited(db, ip)) return NextResponse.json({ error: 'Too many requests. Please try again in a few minutes.' }, { status: 429 })
 
   const raw = (request.nextUrl.searchParams.get('awb') || '').trim()
   const digits = raw.replace(/\D/g, '')
-  if (digits.length < 8) return NextResponse.json({ error: 'Please enter a full AWB number (e.g. 235-12345678).' }, { status: 400 })
-  const prefix = digits.slice(0, 3), serial = digits.slice(3)
-  const pattern = digits.length === 11 ? `%${prefix}-${serial}%` : `%${digits}%`
+  // exact AWB only (3-digit prefix + 8-digit serial): no partial matches, so numbers cannot be guessed piece by piece
+  if (digits.length !== 11) return NextResponse.json({ error: 'Please enter a full AWB number (e.g. 235-12345678).' }, { status: 400 })
+  const pattern = `%${digits.slice(0, 3)}-${digits.slice(3)}%`
 
-  const db = adminClient()
   const { data: found } = await db
     .from('shipments')
     .select('id, tracking_number, created_at')
