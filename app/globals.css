@@ -16,3 +16,6 @@ html.dark, html.dark body { background: #111827; }
 body { padding-top: env(safe-area-inset-top); }
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #ffffff; z-index: 1000; pointer-events: none; }
 html.dark body::before { background: #111827; }
+body::after { content: ''; position: fixed; bottom: 0; left: 0; right: 0; height: env(safe-area-inset-bottom); background: inherit; z-index: 1000; pointer-events: none; }
+html[data-page='track']:not(.dark), html[data-page='track']:not(.dark) body { background: #f8fafc; }
+

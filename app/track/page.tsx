@@ -44,6 +44,7 @@ export default function TrackPage() {
       const saved = localStorage.getItem('trackDark')
       d = saved !== null ? saved === 'true' : window.matchMedia('(prefers-color-scheme: dark)').matches
     } catch {}
+    document.documentElement.dataset.page = 'track'
     setDark(d)
     applyTheme(d)
     const q = new URLSearchParams(window.location.search).get('awb')
