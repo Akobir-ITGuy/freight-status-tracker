@@ -356,7 +356,7 @@ export default function ManagerPage() {
           </button>
           <BrandMark dark={darkMode} />
         </div>
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
           {currentUser && (
             <span className={`hidden md:inline text-sm font-medium ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
               👤 {currentUser.full_name}
@@ -372,7 +372,7 @@ export default function ManagerPage() {
             }}
             title={darkMode ? 'Light mode' : 'Dark mode'}
             aria-label={darkMode ? 'Light mode' : 'Dark mode'}
-            className={`w-10 h-10 flex items-center justify-center rounded-lg text-lg transition-colors ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-100 hover:bg-gray-200'}`}
+            className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg text-lg transition-colors ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-100 hover:bg-gray-200'}`}
           >
             {darkMode ? '☀️' : '🌙'}
           </button>
@@ -380,7 +380,7 @@ export default function ManagerPage() {
             onClick={handleLogout}
             title="Logout"
             aria-label="Logout"
-            className="w-10 h-10 flex items-center justify-center rounded-lg bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg bg-red-100 text-red-600 hover:bg-red-200 transition-colors"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

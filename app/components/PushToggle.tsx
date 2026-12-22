@@ -79,7 +79,7 @@ export default function PushToggle({ darkMode }: { darkMode: boolean }) {
   }
 
   if (state === 'loading') return null
-  const base = `w-10 h-10 flex items-center justify-center rounded-lg text-lg transition-colors disabled:opacity-50`
+  const base = `w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg text-lg transition-colors disabled:opacity-50`
   if (state === 'unsupported')
     return (
       <button

@@ -20,11 +20,12 @@ export const metadata: Metadata = {
   description: "CargoJet Logistics & Forwarding: operations tracker",
   applicationName: "CargoJet Ops Tracker",
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "CargoJet Ops", statusBarStyle: "black" },
+  appleWebApp: { capable: true, title: "CargoJet Ops", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
