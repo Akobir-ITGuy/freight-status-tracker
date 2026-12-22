@@ -9,6 +9,7 @@ import { applyTheme } from '@/lib/theme'
 export default function ThemeSync() {
   const pathname = usePathname()
   useEffect(() => {
+    if (pathname?.startsWith('/track')) return
     try {
       applyTheme(localStorage.getItem('darkMode') === 'true')
     } catch {}

@@ -10,7 +10,7 @@ export default function AuthGuard() {
   const pathname = usePathname()
 
   useEffect(() => {
-    if (pathname === '/') return
+    if (pathname === '/' || pathname?.startsWith('/track')) return
     let cancelled = false
     const check = async () => {
       const { data: { session } } = await supabase.auth.getSession()

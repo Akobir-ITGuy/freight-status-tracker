@@ -1,13 +1,17 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 // Short branded loading screen, shown once per opening of the app (not on every page change).
 export default function SplashScreen() {
   const [show, setShow] = useState(false)
   const [dark, setDark] = useState(false)
+  const pathname = usePathname()
+  const isPublic = !!pathname?.startsWith('/track')
 
   useEffect(() => {
+    if (isPublic) return
     try {
       if (sessionStorage.getItem('splashShown')) return
       sessionStorage.setItem('splashShown', '1')
@@ -18,7 +22,7 @@ export default function SplashScreen() {
     return () => clearTimeout(t)
   }, [])
 
-  if (!show) return null
+  if (!show || isPublic) return null
   return (
     <div className={`splash fixed inset-0 z-[100] flex flex-col items-center justify-center ${dark ? 'bg-gray-900' : 'bg-white'}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
