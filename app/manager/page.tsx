@@ -327,7 +327,7 @@ export default function ManagerPage() {
           <table className="w-full min-w-max">
             <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
               <tr>
-                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', ...(isSales ? [] : ['Expenses']), 'Handler', 'Notes', ''].filter(Boolean).map(h => (
+                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', ...(isSales ? [] : ['Expenses']), 'Handler', 'Notes', ''].map(h => (
                   <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
                 ))}
               </tr>
