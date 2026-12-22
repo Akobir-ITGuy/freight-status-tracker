@@ -39,7 +39,9 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const isManager = currentUser?.role === 'ops_manager'
+  const role = currentUser?.role
+  const isManager = role === 'ops_manager' || role === 'admin' || role === 'finance'
+  const canDelete = role === 'ops_manager' || role === 'admin'
   const card = darkMode ? 'bg-gray-700' : 'bg-white'
   const ink = darkMode ? 'text-white' : 'text-gray-900'
   const mute = darkMode ? 'text-gray-400' : 'text-gray-500'
@@ -174,7 +176,7 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
   }
 
   if (!isManager && currentUser) {
-    return <div className={`${card} rounded-xl p-8 text-center ${mute}`}>This section is available to the Ops manager.</div>
+    return <div className={`${card} rounded-xl p-8 text-center ${mute}`}>This section is available to Ops management and Finance.</div>
   }
 
   /* ---------- category details ---------- */
@@ -268,14 +270,14 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
                         >
                           {e.paid ? 'Undo' : 'Paid ✓'}
                         </button>
-                        <button
+                        {canDelete && <button
                           disabled={busy}
                           onClick={() => remove(e)}
                           title="Delete"
                           className={`shrink-0 px-2 py-2 rounded-lg text-sm disabled:opacity-50 ${darkMode ? 'text-red-300 hover:bg-gray-600' : 'text-red-500 hover:bg-red-50'}`}
                         >
                           🗑️
-                        </button>
+                        </button>}
                       </div>
                     ))}
                   </div>
@@ -331,11 +333,11 @@ export default function ExpensesSection({ darkMode, currentUser }: { darkMode: b
         </div>
       )}
 
-      <div className="flex gap-2 mt-5">
+      {canDelete && <div className="flex gap-2 mt-5">
         <input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="New contact (e.g. Role - Name)"
           className={`flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`} />
         <button onClick={addCategory} className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 rounded-lg">+ Add</button>
-      </div>
+      </div>}
     </div>
   )
 }

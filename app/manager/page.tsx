@@ -67,7 +67,7 @@ export default function ManagerPage() {
       .select('*, expenses(*)')
       .eq('sheet_cancelled', false)
       .order('created_at', { ascending: false })
-    if (me?.role !== 'ops_manager') q = q.eq('assigned_specialist', user.id)
+    if (me?.role === 'ops_specialist') q = q.eq('assigned_specialist', user.id)
     const { data: shipmentsData } = await q
 
     const { data: specialistsData } = await supabase
@@ -145,11 +145,16 @@ export default function ManagerPage() {
     postponed: 'bg-red-100 text-red-800'
   }
 
-  const isManager = currentUser?.role === 'ops_manager'
+  const role = currentUser?.role
+  const isManager = role === 'ops_manager' || role === 'admin'
+  const isAdmin = role === 'admin'
+  const isSales = role === 'sales'
+  const isFinance = role === 'finance'
+  const canEditStatus = isManager || role === 'ops_specialist'
   const [search, setSearch] = useState('')
   const opsStatuses = ['heading_to_tas', 'at_airport', 'departed', 'arrived_destination', 'completed', 'postponed']
   // A shipment is visible to Ops once it is ops-status OR synced from the sheet (Ops tick = visible)
-  const activeShipments = shipments.filter(s => (opsStatuses.includes(s.status) || s.sheet_no) && s.status !== 'completed')
+  const activeShipments = shipments.filter(s => (isSales || opsStatuses.includes(s.status) || s.sheet_no) && s.status !== 'completed')
   const completedShipments = shipments.filter(s => s.status === 'completed')
 
   const filterShipments = (data: any[]) => {
@@ -163,8 +168,8 @@ export default function ManagerPage() {
     )
   }
 
-  const menuItems = [
-    ...(isManager ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
+  const menuItemsAll = [
+    ...(isAdmin ? [{ id: 'log', label: 'Activity Log', icon: '🕑' }] : []),
     { id: 'active', label: 'Active Shipments', icon: '📦' },
     { id: 'completed', label: 'Completed Shipments', icon: '✅' },
     { id: 'trucks', label: 'Trucks', icon: '🚛' },
@@ -172,6 +177,10 @@ export default function ManagerPage() {
     { id: 'guide', label: 'User Guide', icon: '📖' },
     { id: 'feedback', label: 'Feedback', icon: '💬' },
   ]
+  const menuItems = menuItemsAll.filter(m =>
+    isSales ? !['expenses', 'log'].includes(m.id)
+    : isFinance ? m.id !== 'log'
+    : m.id === 'expenses' ? (isManager || isFinance) : true)
 
   const fmtDate = (d?: string) =>
     d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
@@ -188,7 +197,7 @@ export default function ManagerPage() {
   )
 
   const statusControl = (s: any, editable: boolean, big = false) =>
-    editable ? (
+    editable && canEditStatus ? (
       <select
         value={s.status}
         onChange={(e) => updateStatus(s.id, e.target.value)}
@@ -212,7 +221,7 @@ export default function ManagerPage() {
       : '—'
 
   const handlerControl = (s: any, editable: boolean, big = false) =>
-    editable && isManager ? (
+    editable && isManager && !isSales ? (
       <select
         value={s.assigned_specialist || ''}
         onChange={(e) => assignSpecialist(s.id, e.target.value)}
@@ -293,10 +302,10 @@ export default function ManagerPage() {
                 {field('Pcs', s.pcs || '—')}
                 {field('GW', weightCell(s))}
               </div>
-              <div className="mt-3">
+              {!isSales && <div className="mt-3">
                 <p className="text-xs text-gray-400">Expenses</p>
                 <p className="text-sm font-medium text-orange-600">{expensesText(s)}</p>
-              </div>
+              </div>}
               <div className="mt-3" onClick={(e) => e.stopPropagation()}>
                 <p className="text-xs text-gray-400 mb-1">Handler</p>
                 {handlerControl(s, showStatusDropdown, true)}
@@ -318,7 +327,7 @@ export default function ManagerPage() {
           <table className="w-full min-w-max">
             <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
               <tr>
-                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', 'Expenses', 'Handler', 'Notes', ''].map(h => (
+                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', ...(isSales ? [] : ['Expenses']), 'Handler', 'Notes', ''].filter(Boolean).map(h => (
                   <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
                 ))}
               </tr>
@@ -345,7 +354,7 @@ export default function ManagerPage() {
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{s.pcs || '—'}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`}>{weightCell(s)}</td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{statusControl(s, showStatusDropdown)}</td>
-                    <td className="px-6 py-4 text-sm font-medium text-orange-600" onClick={(e) => e.stopPropagation()}>{expensesText(s)}</td>
+                    {!isSales && <td className="px-6 py-4 text-sm font-medium text-orange-600" onClick={(e) => e.stopPropagation()}>{expensesText(s)}</td>}
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{handlerControl(s, showStatusDropdown)}</td>
                     <td className={`px-6 py-4 text-sm font-medium ${txtColor}`} onClick={(e) => e.stopPropagation()}>{notesCell(s, 30)}</td>
                     <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>{deleteControl(s)}</td>
@@ -465,7 +474,7 @@ export default function ManagerPage() {
             <TrucksSection darkMode={darkMode} currentUser={currentUser} />
           )}
 
-          {activeSection === 'log' && isManager && <ActivityLog darkMode={darkMode} />}
+          {activeSection === 'log' && isAdmin && <ActivityLog darkMode={darkMode} />}
 
           {activeSection === 'guide' && (
             <div className={`rounded-xl shadow-sm p-10 text-center max-w-lg mx-auto ${darkMode ? 'bg-gray-700' : 'bg-white'}`}>

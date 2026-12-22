@@ -36,6 +36,10 @@ export default function ShipmentPage() {
     fetchCategories()
   }, [id])
 
+  const role = currentUser?.role
+  const canEdit = role === 'admin' || role === 'ops_manager' || role === 'ops_specialist'
+  const canSeeCosts = canEdit || role === 'finance'
+
   const fetchCurrentUser = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
@@ -269,7 +273,7 @@ export default function ShipmentPage() {
             {statusLabels[shipment.status]}
           </span>
         </div>
-        <button
+        {canEdit && <button
           onClick={() => editing ? handleSave() : setEditing(true)}
           className={`shrink-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             editing
@@ -278,7 +282,7 @@ export default function ShipmentPage() {
           }`}
         >
           {editing ? 'Save Changes' : 'Edit'}
-        </button>
+        </button>}
       </div>
 
       <div className="p-3 sm:p-8 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
@@ -368,6 +372,7 @@ export default function ShipmentPage() {
             )}
           </div>
 
+          {canSeeCosts && (<>
           {/* Expenses */}
           <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
             <div className="flex justify-between items-center mb-4">
@@ -379,12 +384,12 @@ export default function ShipmentPage() {
                   </span>
                 )}
               </h2>
-              <button
+              {canEdit && <button
                 onClick={() => setShowExpenseForm(!showExpenseForm)}
                 className="bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300 hover:bg-orange-200 text-sm font-medium px-3 py-1 rounded-lg"
               >
                 + Add Expense
-              </button>
+              </button>}
             </div>
 
             {showExpenseForm && (
@@ -464,6 +469,7 @@ export default function ShipmentPage() {
             )}
           </div>
 
+          </>)}
           {/* Activity Log */}
           <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Activity Log</h2>
@@ -506,7 +512,7 @@ export default function ShipmentPage() {
         <div className="bg-white dark:bg-gray-700 rounded-xl shadow-sm p-4 sm:p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Documents and Photos</h2>
-            <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+            {canEdit && <label className="cursor-pointer bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
               {uploading ? 'Uploading...' : '+ Upload'}
               <input
                 type="file"
@@ -515,7 +521,7 @@ export default function ShipmentPage() {
                 accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
                 multiple
               />
-            </label>
+            </label>}
           </div>
           {documents.length === 0 ? (
             <div className="text-center py-10 text-gray-400">
@@ -540,12 +546,12 @@ export default function ShipmentPage() {
                     >
                       View
                     </button>
-                    <button
+                    {canEdit && <button
                       onClick={() => handleDelete(doc)}
                       className="text-red-500 hover:text-red-600 text-sm font-medium"
                     >
                       Delete
-                    </button>
+                    </button>}
                   </div>
                 </div>
               ))}

@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await db.auth.getUser(token)
   if (!auth?.user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   const { data: caller } = await db.from('users').select('role').eq('id', auth.user.id).single()
-  if (caller?.role !== 'ops_manager') return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  if (caller?.role !== 'ops_manager' && caller?.role !== 'admin') return NextResponse.json({ error: 'forbidden' }, { status: 403 })
 
   const { shipment_id } = await request.json().catch(() => ({}))
   if (!shipment_id) return NextResponse.json({ error: 'shipment_id required' }, { status: 400 })

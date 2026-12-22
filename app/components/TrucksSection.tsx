@@ -128,6 +128,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   }
 
   const deleteTruck = async (truckId: string) => {
+    if (isSales && trucks.find(t => t.id === truckId)?.status === 'unloaded') { alert('This truck is already unloaded and cannot be deleted.'); return }
     const { data: tes } = await supabase.from('truck_expenses').select('id').eq('truck_id', truckId)
     const teIds = (tes || []).map((x: any) => x.id)
     if (teIds.length) {
@@ -169,7 +170,10 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
     fetchTrucks()
   }
 
-  const isManager = currentUser?.role === 'ops_manager'
+  const role = currentUser?.role
+  const isManager = role === 'ops_manager' || role === 'admin'
+  const isSales = role === 'sales'
+  const canManageTrucks = isManager || isSales
 
   const activeTrucks = trucks.filter(t => t.status !== 'unloaded')
   const archivedTrucks = trucks.filter(t => t.status === 'unloaded')
@@ -257,7 +261,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
             📦 Archived ({archivedTrucks.length})
           </button>
         </div>
-        {(currentUser?.role === 'ops_manager' || currentUser?.role === 'sales') && (
+        {canManageTrucks && (
           <button
             onClick={() => setShowForm(true)}
             className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors"
@@ -300,9 +304,9 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                       Total Weight: {totalWeight.toLocaleString()} kg | AWBs: {assignedShipments.length}
                     </p>
                   </div>
-                  {isManager && (
+                  {canManageTrucks && (
                     <div className="flex gap-2">
-                      <label className={`flex items-center gap-2 text-sm font-medium px-3 py-1 rounded-lg border cursor-pointer select-none ${
+                      {isManager && <label className={`flex items-center gap-2 text-sm font-medium px-3 py-1 rounded-lg border cursor-pointer select-none ${
                         truck.status === 'unloaded'
                           ? 'bg-green-50 border-green-200 text-green-800'
                           : darkMode ? 'border-gray-500 text-gray-200' : 'border-gray-200 text-gray-700'
@@ -314,13 +318,13 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                           onChange={() => setConfirmUnload({ truck, to: truck.status === 'unloaded' ? 'loading' : 'unloaded' })}
                         />
                         Unloaded
-                      </label>
-                      <button
+                      </label>}
+                      {isManager && <button
                         onClick={() => { setSelectedTruck(truck); setShowExpenseForm(true) }}
                         className="bg-orange-100 text-orange-700 hover:bg-orange-200 text-sm font-medium px-3 py-1 rounded-lg"
                       >
                         + Expense
-                      </button>
+                      </button>}
                       <button
                         onClick={() => deleteTruck(truck.id)}
                         className="bg-red-100 text-red-600 hover:bg-red-200 text-sm font-medium px-3 py-1 rounded-lg"
@@ -348,7 +352,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                               {s.client_name} — {effWeight(s)} kg
                             </span>
                           </div>
-                          {isManager && (
+                          {canManageTrucks && (
                             <button
                               onClick={() => removeShipment(s.id)}
                               className="text-red-500 hover:text-red-600 text-xs font-medium"
@@ -396,7 +400,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                 )}
 
                 {/* Assign Shipments */}
-                {activeTab === 'active' && (
+                {activeTab === 'active' && role !== 'finance' && (
                   <div>
                     <p className={`text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                       Assign AWB to this truck:
