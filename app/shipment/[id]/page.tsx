@@ -133,9 +133,7 @@ export default function ShipmentPage() {
       { key: 'cargo_type', label: 'Cargo Type' },
       { key: 'weight_kg', label: 'Weight' },
       { key: 'ops_weight_kg', label: 'Actual weight (Ops)' },
-      { key: 'volume_m3', label: 'Volume' },
       { key: 'estimated_departure', label: 'Est. Departure' },
-      { key: 'estimated_arrival', label: 'Est. Arrival' },
       { key: 'notes', label: 'Notes' },
     ]
 
@@ -152,8 +150,6 @@ export default function ShipmentPage() {
     const changes = shipment.sheet_no
       ? {
           ops_weight_kg: form.ops_weight_kg === '' || form.ops_weight_kg == null ? null : parseFloat(form.ops_weight_kg),
-          volume_m3: parseFloat(form.volume_m3) || 0,
-          estimated_arrival: form.estimated_arrival || null,
           notes: form.notes
         }
       : {
@@ -162,9 +158,7 @@ export default function ShipmentPage() {
           destination: form.destination,
           cargo_type: form.cargo_type,
           weight_kg: parseFloat(form.weight_kg),
-          volume_m3: parseFloat(form.volume_m3),
           estimated_departure: form.estimated_departure,
-          estimated_arrival: form.estimated_arrival,
           notes: form.notes
         }
 
@@ -178,37 +172,63 @@ export default function ShipmentPage() {
     fetchLogs()
   }
 
+  // Files live in the private "Shipping-Docs" bucket. We store the storage PATH in documents.file_url
+  // and create a short-lived signed link whenever someone opens a file.
+  const docPath = (doc: any) => {
+    const u: string = doc.file_url || ''
+    const m = u.match(/Shipping-Docs\/(.+)$/)
+    return m ? decodeURIComponent(m[1]) : u
+  }
+
+  const safeName = (name: string) => {
+    const dot = name.lastIndexOf('.')
+    const ext = dot > 0 ? name.slice(dot).replace(/[^A-Za-z0-9.]/g, '') : ''
+    const base = (dot > 0 ? name.slice(0, dot) : name).normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'file'
+    return base + ext
+  }
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (files.length === 0) return
     setUploading(true)
     const { data: { user } } = await supabase.auth.getUser()
-    const fileName = `${id}/${Date.now()}_${file.name}`
-    const { data, error } = await supabase.storage
-      .from('Shipping-Docs')
-      .upload(fileName, file)
-    if (!error && data) {
-      const { data: urlData } = supabase.storage
-        .from('Shipping-Docs')
-        .getPublicUrl(fileName)
-      await supabase.from('documents').insert({
+    const failed: string[] = []
+    for (const file of files) {
+      const path = `${id}/${Date.now()}_${safeName(file.name)}`
+      const { error: upErr } = await supabase.storage.from('Shipping-Docs').upload(path, file, { contentType: file.type || undefined })
+      if (upErr) { failed.push(`${file.name}: ${upErr.message}`); continue }
+      const { error: dbErr } = await supabase.from('documents').insert({
         shipment_id: id,
         file_name: file.name,
-        file_url: urlData.publicUrl,
+        file_url: path,
         file_type: file.type,
         uploaded_by: user?.id
       })
+      if (dbErr) {
+        await supabase.storage.from('Shipping-Docs').remove([path])
+        failed.push(`${file.name}: ${dbErr.message}`)
+        continue
+      }
       await addLog('Uploaded', 'Document', '', file.name)
-      fetchDocuments()
-      fetchLogs()
     }
+    if (failed.length) alert('Не удалось загрузить:\n' + failed.join('\n'))
+    await fetchDocuments()
+    fetchLogs()
     setUploading(false)
   }
 
-  const handleDelete = async (docId: string, filePath: string, fileName: string) => {
-    await supabase.storage.from('Shipping-Docs').remove([filePath])
-    await supabase.from('documents').delete().eq('id', docId)
-    await addLog('Deleted', 'Document', fileName, '')
+  const openDoc = async (doc: any) => {
+    const { data, error } = await supabase.storage.from('Shipping-Docs').createSignedUrl(docPath(doc), 3600)
+    if (error || !data) { alert('Не удалось открыть файл: ' + (error?.message || '')); return }
+    window.open(data.signedUrl, '_blank')
+  }
+
+  const handleDelete = async (doc: any) => {
+    if (!confirm(`Delete "${doc.file_name}"?`)) return
+    await supabase.storage.from('Shipping-Docs').remove([docPath(doc)])
+    await supabase.from('documents').delete().eq('id', doc.id)
+    await addLog('Deleted', 'Document', doc.file_name, '')
     fetchDocuments()
     fetchLogs()
   }
@@ -275,12 +295,11 @@ export default function ShipmentPage() {
                 { label: 'Weight (kg)', key: 'weight_kg', type: 'number' },
                 { label: 'Volume (m³)', key: 'volume_m3', type: 'number' },
                 { label: 'Est. Departure', key: 'estimated_departure', type: 'date' },
-                { label: 'Est. Arrival', key: 'estimated_arrival', type: 'date' },
                 ...(shipment.sheet_no ? [{ label: 'Actual weight, Ops (kg)', key: 'ops_weight_kg', type: 'number' }] : []),
               ].map(({ label, key, type }) => (
                 <div key={key}>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-                  {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'estimated_departure'].includes(key)) ? (
+                  {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'estimated_departure', 'volume_m3'].includes(key)) ? (
                     <input
                       type={type || 'text'}
                       value={form[key] || ''}
@@ -494,6 +513,7 @@ export default function ShipmentPage() {
                 onChange={handleUpload}
                 className="hidden"
                 accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                multiple
               />
             </label>
           </div>
@@ -515,13 +535,13 @@ export default function ShipmentPage() {
                   </div>
                   <div className="flex gap-2">
                     <button
-                      onClick={() => window.open(doc.file_url, '_blank')}
+                      onClick={() => openDoc(doc)}
                       className="text-blue-600 hover:text-blue-700 text-sm font-medium"
                     >
                       View
                     </button>
                     <button
-                      onClick={() => handleDelete(doc.id, `${id}/${doc.file_name}`, doc.file_name)}
+                      onClick={() => handleDelete(doc)}
                       className="text-red-500 hover:text-red-600 text-sm font-medium"
                     >
                       Delete
