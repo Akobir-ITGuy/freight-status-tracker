@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { adminClient, sendPushToUsers, shipmentSummary } from '@/lib/pushServer'
 
-// Called by a database trigger when a new shipment appears. Notifies the Ops managers.
+// Called by a database trigger when a new shipment appears. Notifies the Ops managers and Admins.
 export async function POST(request: NextRequest) {
   const secret = process.env.PUSH_WEBHOOK_SECRET
   if (!secret || request.headers.get('x-push-secret') !== secret) {
@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   const { data: s } = await db.from('shipments').select('*').eq('id', shipment_id).single()
   if (!s || s.sheet_cancelled) return NextResponse.json({ skipped: true })
 
-  const { data: managers } = await db.from('users').select('id').eq('role', 'ops_manager')
+  const { data: managers } = await db.from('users').select('id').in('role', ['ops_manager', 'admin'])
   const result = await sendPushToUsers((managers || []).map((m: any) => m.id), {
     title: `Новая накладная ${s.tracking_number}`,
     body: [s.client_name, shipmentSummary(s)].filter(Boolean).join(' · '),
