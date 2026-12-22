@@ -10,6 +10,9 @@
 @keyframes splash-load { from { width: 0; } to { width: 100%; } }
 @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
 
-/* iPhone home-screen app: the status bar is transparent, so reserve the strip and paint it dark in both themes */
+/* Top edge on iPhone (home-screen app and Safari 26): paint html/body and the status-bar strip in the header colour of the current theme */
+html, body { background: #ffffff; }
+html.dark, html.dark body { background: #111827; }
 body { padding-top: env(safe-area-inset-top); }
-body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #111827; z-index: 1000; pointer-events: none; }
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #ffffff; z-index: 1000; pointer-events: none; }
+html.dark body::before { background: #111827; }
