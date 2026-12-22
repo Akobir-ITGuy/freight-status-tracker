@@ -79,7 +79,7 @@ export default function PushToggle({ darkMode }: { darkMode: boolean }) {
   }
 
   if (state === 'loading') return null
-  const base = `px-2 sm:px-3 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50`
+  const base = `w-10 h-10 flex items-center justify-center rounded-lg text-lg transition-colors disabled:opacity-50`
   if (state === 'unsupported')
     return (
       <button
@@ -105,7 +105,7 @@ export default function PushToggle({ darkMode }: { darkMode: boolean }) {
         : darkMode ? 'bg-gray-700 text-gray-200 hover:bg-gray-600' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
       title={state === 'on' ? 'Уведомления включены (нажмите, чтобы выключить)' : 'Включить уведомления'}
     >
-      {state === 'on' ? '🔔' : '🔔 Enable'}
+      {state === 'on' ? '🔔' : <span className="opacity-50">🔔</span>}
     </button>
   )
 }
