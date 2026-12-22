@@ -45,7 +45,7 @@ export default function ManagerPage() {
     if (user) {
       const { data } = await supabase
         .from('users')
-        .select('full_name, role')
+        .select('full_name, role, team')
         .eq('id', user.id)
         .single()
       setCurrentUser(data)

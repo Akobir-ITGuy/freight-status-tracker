@@ -128,6 +128,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   }
 
   const deleteTruck = async (truckId: string) => {
+    if (isSales && (truckShipments[truckId] || []).some(x => x.team !== currentUser?.team)) { alert('This truck has AWBs of other teams and cannot be deleted.'); return }
     if (isSales && trucks.find(t => t.id === truckId)?.status === 'unloaded') { alert('This truck is already unloaded and cannot be deleted.'); return }
     const { data: tes } = await supabase.from('truck_expenses').select('id').eq('truck_id', truckId)
     const teIds = (tes || []).map((x: any) => x.id)
@@ -352,7 +353,7 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                               {s.client_name} — {effWeight(s)} kg
                             </span>
                           </div>
-                          {canManageTrucks && (
+                          {(isManager || (isSales && s.team && s.team === currentUser?.team)) && (
                             <button
                               onClick={() => removeShipment(s.id)}
                               className="text-red-500 hover:text-red-600 text-xs font-medium"
