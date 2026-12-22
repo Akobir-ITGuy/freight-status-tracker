@@ -40,7 +40,7 @@ export default function RootLayout({
     >
       <head>
         {/* apply the saved theme before the first paint (no white flash) */}
-        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('darkMode')==='true'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#111827')}}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "try{if(location.pathname.indexOf('/track')!==0&&localStorage.getItem('darkMode')==='true'){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#111827')}}catch(e){}" }} />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeSync />
