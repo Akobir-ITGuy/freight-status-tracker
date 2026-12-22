@@ -84,14 +84,13 @@ export default function TrackPage() {
       <main className="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-5 py-6 sm:py-8">
         <h1 className="text-xl sm:text-2xl font-semibold mb-1">Track your shipment</h1>
         <p className="text-slate-500 dark:text-gray-400 mb-5 text-sm">Enter your Air Waybill (AWB) number.</p>
-        <form onSubmit={(e) => { e.preventDefault(); search(awb) }} className="flex gap-2">
+        <form noValidate onSubmit={(e) => { e.preventDefault(); search(awb) }} className="flex gap-2">
           <input
             value={awb}
             onChange={(e) => setAwb(formatAwb(e.target.value))}
             placeholder="235-12345678"
             type="text"
             inputMode="numeric"
-            pattern="[0-9]*"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
