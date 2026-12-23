@@ -66,7 +66,7 @@ export default function TrackPage() {
       <header className="bg-white dark:bg-gray-900 border-b border-slate-200 dark:border-gray-700">
         <div className="max-w-2xl mx-auto px-4 sm:px-5 py-3 sm:py-4 flex items-center justify-between gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={dark ? '/cargopoint-logo-white.svg' : '/cargopoint-logo.svg'} alt="CargoPoint" className="h-8 sm:h-11 w-auto shrink-0" />
+          <img src={dark ? '/cargopoint-logo-white.svg' : '/cargopoint-logo.svg'} alt="CargoPoint LLC" className="h-8 sm:h-11 w-auto shrink-0" />
           <div className="flex items-center gap-3">
             <span className="hidden min-[380px]:inline text-xs sm:text-sm font-medium text-slate-500 dark:text-gray-400 text-right">Shipment Tracking</span>
             <button
@@ -143,9 +143,7 @@ export default function TrackPage() {
       </main>
 
       <footer className="flex flex-col items-center gap-2 py-8">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/cargopoint-slogan.svg" alt="solutions beyond logistics" className="h-12 sm:h-14 w-auto" />
-        <p className="text-xs text-slate-400 dark:text-gray-500">© CargoPoint</p>
+        <p className="text-xs text-slate-400 dark:text-gray-500">© CargoPoint LLC</p>
       </footer>
     </div>
   )

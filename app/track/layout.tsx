@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'CargoPoint | Shipment Tracking',
-  description: 'Track your CargoPoint shipment by AWB number.',
+  title: 'CargoPoint LLC | Shipment Tracking',
+  description: 'Track your shipment by AWB number.',
   icons: { icon: '/track-favicon.svg' },
   appleWebApp: { capable: false },
 }
