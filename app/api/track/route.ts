@@ -50,27 +50,7 @@ export async function GET(request: NextRequest) {
     .eq('sheet_cancelled', false)
     .order('created_at', { ascending: false })
     .limit(1)
-  let s = found?.[0]
-  if (!s) {
-    // an AWB that was replaced: the history keeps the number that was valid at the time, so the old number still finds the shipment
-    const { data: old } = await db
-      .from('status_history')
-      .select('shipment_id')
-      .ilike('tracking_number', pattern)
-      .order('changed_at', { ascending: false })
-      .limit(5)
-    const ids = [...new Set((old || []).map((o) => o.shipment_id))]
-    if (ids.length) {
-      const { data: viaOld } = await db
-        .from('shipments')
-        .select('id, tracking_number, created_at')
-        .in('id', ids)
-        .eq('sheet_cancelled', false)
-        .order('created_at', { ascending: false })
-        .limit(1)
-      s = viaOld?.[0]
-    }
-  }
+  const s = found?.[0]
   if (!s) return NextResponse.json({ error: 'No shipment found for this AWB number.' }, { status: 404 })
 
   const { data: hist } = await db
@@ -82,16 +62,14 @@ export async function GET(request: NextRequest) {
   const events: { text: string; at: string }[] = []
   let last = ''
   let prev: string[] = []
-  const seen = new Set<string>()
   for (const h of hist || []) {
     const cur = tokens(h.tracking_number)
-    cur.forEach((t) => seen.add(t))
     if (h.status === 'awb_assigned') {
       // the AWB was replaced (or one was added): show only real AWB numbers, never internal references
       const added = cur.filter((t) => AWB_RE.test(t) && !prev.includes(t))
       prev = cur
       if (!added.length) continue
-      last = `New AWB assigned: ${added.join(', ')}`
+      last = 'New AWB assigned'
       events.push({ text: last, at: h.changed_at })
       continue
     }
@@ -101,7 +79,5 @@ export async function GET(request: NextRequest) {
     last = text
     events.push({ text, at: h.changed_at })
   }
-  const current = tokens(s.tracking_number)
-  const previous = [...seen].filter((t) => AWB_RE.test(t) && !current.includes(t))
-  return NextResponse.json({ awb: String(s.tracking_number).split('/')[0].trim(), previous, events })
+  return NextResponse.json({ awb: String(s.tracking_number).split('/')[0].trim(), events })
 }
