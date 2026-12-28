@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { formatFlight } from '@/lib/flight'
+import { grossKg } from '@/lib/weights'
+import { matchesSearch, sortShipments, nextSort, SORT_LABELS, type SortKey, type SortState } from '@/lib/shipmentList'
 import { statusLabels, statusColors } from '@/lib/statuses'
 import { applyTheme } from '@/lib/theme'
 import PushToggle from '@/app/components/PushToggle'
@@ -129,20 +131,15 @@ export default function ManagerPage() {
   const isFinance = role === 'finance'
   const canEditStatus = isManager || role === 'ops_specialist'
   const [search, setSearch] = useState('')
+  // Sorting lives in memory only: a page reload goes back to the default order
+  const [sort, setSort] = useState<SortState>(null)
+  const handlerName = (s: any) => specialists.find(sp => sp.id === s.assigned_specialist)?.full_name || ''
   // A shipment is visible to Ops once it is ops-status OR synced from the sheet (Ops tick = visible)
   const activeShipments = shipments.filter(s => (isSales || s.status !== 'new' || s.sheet_no) && s.status !== 'completed')
   const completedShipments = shipments.filter(s => s.status === 'completed')
 
-  const filterShipments = (data: any[]) => {
-    if (!search) return data
-    return data.filter(s =>
-      s.tracking_number?.toLowerCase().includes(search.toLowerCase()) ||
-      s.sales_rep_name?.toLowerCase().includes(search.toLowerCase()) ||
-      s.client_name?.toLowerCase().includes(search.toLowerCase()) ||
-      s.origin?.toLowerCase().includes(search.toLowerCase()) ||
-      s.destination?.toLowerCase().includes(search.toLowerCase())
-    )
-  }
+  const filterShipments = (data: any[]) =>
+    sortShipments(search ? data.filter(s => matchesSearch(s, handlerName(s), search)) : data, sort, handlerName)
 
   const menuItemsAll = [
     { id: 'active', label: 'Active Shipments', icon: '📦' },
@@ -166,8 +163,8 @@ export default function ManagerPage() {
 
   const weightCell = (s: any) => (
     <>
-      {s.weight_kg} kg
-      {s.ops_weight_kg != null && Number(s.ops_weight_kg) !== Number(s.weight_kg) && (
+      {grossKg(s)} kg
+      {s.ops_weight_kg != null && Number(s.ops_weight_kg) !== grossKg(s) && (
         <span className="block text-xs text-orange-500">Ops: {s.ops_weight_kg} kg</span>
       )}
     </>
@@ -249,6 +246,27 @@ export default function ManagerPage() {
     <>
       {/* Phone: cards */}
       <div className="md:hidden flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <select
+            value={sort?.key || ''}
+            onChange={(e) => setSort(e.target.value ? { key: e.target.value as SortKey, dir: sort?.dir || 'asc' } : null)}
+            className={`flex-1 border rounded-lg px-3 py-2 text-sm ${selectColor}`}
+          >
+            <option value="">Sort: default</option>
+            {(Object.keys(SORT_LABELS) as SortKey[])
+              .filter(k => !(isSales && k === 'expenses'))
+              .map(k => <option key={k} value={k}>Sort: {SORT_LABELS[k]}</option>)}
+          </select>
+          {sort && (
+            <button
+              onClick={() => setSort({ key: sort.key, dir: sort.dir === 'asc' ? 'desc' : 'asc' })}
+              aria-label="Reverse sort order"
+              className={`border rounded-lg px-3 py-2 text-sm ${selectColor}`}
+            >
+              {sort.dir === 'asc' ? '▲' : '▼'}
+            </button>
+          )}
+        </div>
         {loading ? (
           <p className="text-center py-10 text-gray-400">Loading...</p>
         ) : data.length === 0 ? (
@@ -303,8 +321,24 @@ export default function ManagerPage() {
           <table className="w-full min-w-max">
             <thead className={`border-b ${darkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
               <tr>
-                {['AWB', 'Sales', 'DEST', 'STD', 'Flight', 'Pcs', 'GW', 'Status', ...(isSales ? [] : ['Expenses']), 'Handler', 'Notes', ''].map(h => (
-                  <th key={h} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>{h}</th>
+                {([
+                  ['AWB', 'awb'], ['Sales', 'sales'], ['DEST', 'dest'], ['STD', 'std'], ['Flight', 'flight'], ['Pcs', 'pcs'], ['GW', 'gw'], ['Status', 'status'],
+                  ...(isSales ? [] : [['Expenses', 'expenses']]), ['Handler', 'handler'], ['Notes', null], ['', null],
+                ] as [string, SortKey | null][]).map(([h, key]) => (
+                  <th key={h || 'actions'} className={`text-left px-6 py-3 text-sm font-bold ${txtColor}`}>
+                    {key ? (
+                      <button
+                        onClick={() => setSort(nextSort(sort, key))}
+                        title="Click to sort"
+                        className="inline-flex items-center gap-1 font-bold hover:text-blue-500"
+                      >
+                        {h}
+                        <span className={sort?.key === key ? 'text-blue-500' : 'opacity-30'}>
+                          {sort?.key === key ? (sort.dir === 'asc' ? '▲' : '▼') : '↕'}
+                        </span>
+                      </button>
+                    ) : h}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -426,10 +460,10 @@ export default function ManagerPage() {
                 <h2 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Active Shipments</h2>
                 <input
                   type="text"
-                  placeholder="Search by AWB, client, route..."
+                  placeholder="Search AWB, client, flight, date, weight, team..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
+                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-96 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
                 />
               </div>
               {renderTable(filterShipments(activeShipments), true)}
@@ -442,10 +476,10 @@ export default function ManagerPage() {
                 <h2 className={`text-lg font-semibold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Completed Shipments</h2>
                 <input
                   type="text"
-                  placeholder="Search by AWB, client, route..."
+                  placeholder="Search AWB, client, flight, date, weight, team..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
+                  className={`border rounded-lg px-4 py-2 text-sm w-full sm:w-96 focus:outline-none focus:ring-2 focus:ring-blue-500 ${darkMode ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' : 'border-gray-300 text-gray-900'}`}
                 />
               </div>
               {renderTable(filterShipments(completedShipments), false)}

@@ -2,6 +2,7 @@
 
 import { formatFlight } from '@/lib/flight'
 import { statusLabels } from '@/lib/statuses'
+import { grossKg } from '@/lib/weights'
 import { useState, useEffect } from 'react'
 import CopyButton from '@/app/components/CopyButton'
 import ContactPicker from '@/app/components/ContactPicker'
@@ -283,14 +284,18 @@ export default function ShipmentPage() {
                 { label: 'Origin', key: 'origin' },
                 { label: 'Destination', key: 'destination' },
                 { label: 'Cargo Type', key: 'cargo_type' },
-                { label: 'Weight (kg)', key: 'weight_kg', type: 'number' },
+                ...(shipment.sheet_no ? [
+                  { label: 'Pieces (Pcs)', key: 'pcs', type: 'number' },
+                  { label: 'Gross weight, GWT (kg)', key: 'awt_kg', type: 'number' },
+                  { label: 'Chargeable weight, CWT (kg)', key: 'weight_kg', type: 'number' },
+                ] : [{ label: 'Weight (kg)', key: 'weight_kg', type: 'number' }]),
                 { label: 'Volume (m³)', key: 'volume_m3', type: 'number' },
                 { label: 'Est. Departure', key: 'estimated_departure', type: 'date' },
                 ...(shipment.sheet_no ? [{ label: 'Actual weight, Ops (kg)', key: 'ops_weight_kg', type: 'number' }] : []),
               ].map(({ label, key, type }) => (
                 <div key={key}>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
-                  {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'estimated_departure', 'volume_m3'].includes(key)) ? (
+                  {editing && !(shipment.sheet_no && ['client_name', 'origin', 'destination', 'cargo_type', 'weight_kg', 'awt_kg', 'pcs', 'estimated_departure', 'volume_m3'].includes(key)) ? (
                     <input
                       type={type || 'text'}
                       value={form[key] || ''}
@@ -321,10 +326,10 @@ export default function ShipmentPage() {
                   {shipment.flight_number ? `, ${formatFlight(shipment)}` : ''}
                   {shipment.sales_rep_name ? `, sales: ${shipment.sales_rep_name}` : ''}).
                   Client, route, cargo, weight and departure are edited in the sheet.
-                  {shipment.ops_weight_kg != null && Number(shipment.ops_weight_kg) !== Number(shipment.weight_kg) && (
+                  {shipment.ops_weight_kg != null && Number(shipment.ops_weight_kg) !== grossKg(shipment) && (
                     <span className="block mt-1 text-orange-600 font-medium">
-                      Weight differs: sheet {shipment.weight_kg} kg, actual {shipment.ops_weight_kg} kg
-                      ({(Number(shipment.ops_weight_kg) - Number(shipment.weight_kg)).toFixed(1)} kg)
+                      Weight differs: sheet (GWT) {grossKg(shipment)} kg, actual {shipment.ops_weight_kg} kg
+                      ({(Number(shipment.ops_weight_kg) - grossKg(shipment)).toFixed(1)} kg)
                     </span>
                   )}
                 </div>
