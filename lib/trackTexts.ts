@@ -1,6 +1,7 @@
 // What the CLIENT sees for each internal status (English only). Empty text = hidden from clients.
 export const CLIENT_TEXT: Record<string, string> = {
   new: '',
+  awb_assigned: '', // shown by the tracking route itself, together with the new AWB number
   picked_up: 'Cargo picked up',
   delivered_to_airport: 'Cargo delivered to airport',
   transferred_to_airline: 'Cargo transferred to airline',

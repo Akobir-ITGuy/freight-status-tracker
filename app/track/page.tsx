@@ -22,7 +22,7 @@ export default function TrackPage() {
   const [awb, setAwb] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [result, setResult] = useState<{ awb: string; events: Ev[] } | null>(null)
+  const [result, setResult] = useState<{ awb: string; previous?: string[]; events: Ev[] } | null>(null)
   const [dark, setDark] = useState(false)
 
   const search = async (value: string) => {
@@ -108,7 +108,10 @@ export default function TrackPage() {
         {result && (
           <section className="mt-8">
             <p className="text-sm text-slate-500 dark:text-gray-400">AWB</p>
-            <p className="text-xl font-semibold mb-5 break-all">{result.awb}</p>
+            <p className={`text-xl font-semibold break-all ${result.previous?.length ? 'mb-1' : 'mb-5'}`}>{result.awb}</p>
+            {!!result.previous?.length && (
+              <p className="text-sm text-slate-500 dark:text-gray-400 mb-5 break-all">Previous AWB: {result.previous.join(', ')}</p>
+            )}
             {events.length === 0 ? (
               <p className="text-slate-500 dark:text-gray-300 bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700 rounded-lg px-4 py-4 text-sm">
                 Your shipment is registered. Status updates will appear here as soon as they are available.
