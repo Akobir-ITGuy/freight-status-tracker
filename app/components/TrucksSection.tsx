@@ -27,7 +27,6 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   const [truckForm, setTruckForm] = useState({
     truck_number: '',
     truck_reference: '',
-    departure_date: '',
     arrival_date: ''
   })
 
@@ -84,13 +83,12 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
       truck_reference: truckForm.truck_reference,
       origin: 'China',
       destination: 'Tashkent',
-      departure_date: truckForm.departure_date,
       arrival_date: truckForm.arrival_date,
       created_by: user?.id
     })
     if (!error) {
       setShowForm(false)
-      setTruckForm({ truck_number: '', truck_reference: '', departure_date: '', arrival_date: '' })
+      setTruckForm({ truck_number: '', truck_reference: '', arrival_date: '' })
       fetchTrucks()
     }
   }
@@ -128,7 +126,10 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
   }
 
   const deleteTruck = async (truckId: string) => {
-    if (isSales && (truckShipments[truckId] || []).some(x => x.team !== currentUser?.team)) { alert('This truck has AWBs of other teams and cannot be deleted.'); return }
+    if (isSales) {
+      const { data: other } = await supabase.rpc('truck_has_other_team_awbs', { p_truck: truckId })
+      if (other !== false) { alert('This truck has AWBs of other teams and cannot be deleted.'); return }
+    }
     if (isSales && trucks.find(t => t.id === truckId)?.status === 'unloaded') { alert('This truck is already unloaded and cannot be deleted.'); return }
     const { data: tes } = await supabase.from('truck_expenses').select('id').eq('truck_id', truckId)
     const teIds = (tes || []).map((x: any) => x.id)
@@ -300,10 +301,10 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
                       )}
                     </div>
                     <p className={`text-sm mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                      China → Tashkent | Departure: {truck.departure_date || '—'} | Arrival: {truck.arrival_date || '—'}
+                      China → Tashkent | Arrival: {truck.arrival_date || '—'}
                     </p>
                     <p className={`text-sm font-medium mt-1 ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>
-                      Total Weight: {totalWeight.toLocaleString()} kg | AWBs: {assignedShipments.length}
+                      {isSales ? 'Your weight' : 'Total Weight'}: {totalWeight.toLocaleString()} kg | {isSales ? 'Your AWBs' : 'AWBs'}: {assignedShipments.length}
                     </p>
                   </div>
                   {canManageTrucks && (
@@ -476,7 +477,6 @@ export default function TrucksSection({ darkMode, currentUser }: TrucksSectionPr
               {[
                 { label: 'Plate Number', key: 'truck_number', placeholder: '01 A 123 BC' },
                 { label: 'Reference Number', key: 'truck_reference', placeholder: 'REF-12345' },
-                { label: 'Departure Date', key: 'departure_date', type: 'date' },
                 { label: 'Arrival Date', key: 'arrival_date', type: 'date' },
               ].map(({ label, key, placeholder, type }) => (
                 <div key={key}>
